@@ -29,16 +29,9 @@ A private flat-rental management app for a single landlord (the admin) and his t
 
 **Confirmed base:** Next.js (App Router, TypeScript strict) on Vercel · Supabase (Postgres, Auth, Storage, RLS, Edge Functions) · Tailwind + shadcn/ui · recharts · next-intl (hu/en, de-ready) · Resend (email) · Vercel Cron · OpenRouter (AI features).
 
-**As actually built (2026-09-15):** Next.js 16 App Router · Supabase via `@supabase/ssr` + supabase-js for every app read/write (RLS-scoped) · **Drizzle is used for schema-as-code, migrations and the backup dump only** (`docs/DECISIONS.md` D-01) · shadcn v4 "base-nova" style on **Base UI** primitives (not Radix), restyled toward the design tokens rather than swapped (D-17) · Tailwind 4 · next-intl · recharts 3 · react-hook-form + zod 4 · @react-pdf/renderer · unpdf · Vitest (unit + RLS tests against a real Supabase Postgres in CI) · Playwright (headless, ad-hoc verification scripts — no committed e2e yet) · Resend (sandbox mode until a domain is verified) · Vercel Cron (one daily target) · Sentry **not yet installed**. TanStack Query is a dependency but currently unused — see `BACKLOG.md`.
+**As actually built (2026-09-15):** Next.js 16 App Router · Supabase via `@supabase/ssr` + supabase-js for every app read/write (RLS-scoped) · **Drizzle is used for schema-as-code, migrations and the backup dump only** (`docs/DECISIONS.md` D-01) · shadcn v4 "base-nova" style on **Base UI** primitives (not Radix), restyled toward the design tokens rather than swapped (D-17) · Tailwind 4 · next-intl · recharts 3 · react-hook-form + zod 4 · @react-pdf/renderer · unpdf · Vitest (unit + RLS tests against a real Supabase Postgres in CI) · Playwright (headless; committed smoke e2e in `tests/e2e/`, run via `pnpm e2e` and the nightly `e2e-smoke.yml`, plus ad-hoc verification scripts) · Resend (sandbox mode until a domain is verified) · Vercel Cron (one daily target) · Sentry **not yet installed**. TanStack Query is a dependency but currently unused — see `BACKLOG.md`.
 
-**Original proposed amendments** (kept for context):
-
-- **Drizzle ORM** over raw supabase-js for schema-as-code, typed queries and migration diffing (keep supabase-js for Auth/Storage/Realtime). Alternative: supabase-js + generated types if Drizzle feels heavy — decide in Phase 0 and stick with it.
-- **TanStack Query** for client-side data fetching/caching; **react-hook-form + zod** for all forms.
-- **Vitest** (unit, billing golden tests) + **Playwright** (e2e).
-- **@react-pdf/renderer** for generated PDFs (statements, declarations); **unpdf/pdf.js** for text extraction from digital PDFs; OCR of scans via OpenRouter multimodal (no self-hosted Tesseract unless cost demands).
-- **Sentry** free tier for error tracking (both interfaces used by non-developers).
-- Backups: **GitHub Actions nightly workflow** (pg_dump via Supabase CLI + Storage sync) in addition to the in-app export — see §3.10.
+Standing choices not covered above: **react-hook-form + zod** for all forms; OCR of scanned documents via OpenRouter multimodal, no self-hosted Tesseract unless cost demands (timing: D-16). Sentry is planned, not installed (`BACKLOG.md` B-04).
 
 ## 3. Core product rules
 
@@ -117,18 +110,9 @@ Sleek, modern, friendly-professional. Explicitly **not** the borderless all-whit
 - Tests: billing golden tests (fixture-driven), RLS tests (tenant cannot read foreign tenancy), Playwright happy paths (submit reading → issue statement → notify → record payment).
 - Personal-document numbers masked in UI except admin detail views; never logged.
 
-## 7. Name candidates
+## 7. Name
 
-"Rentory" is taken — dropped. Checked July 2026 on GitHub, no collisions found for the following; verify GitHub/npm/domain again before creating the repo:
-
-| Name | Rationale |
-|---|---|
-| **Flatlord** (recommended) | punchy, memorable, exactly what it is; clean for repo/npm |
-| **Flatcierge** | playful concierge derivation; flat + concierge |
-| **Housekpr** | vowel-dropped housekeeper; modern, unique |
-| **Rentcierge** | concierge angle, rent-centric |
-
-Repo suggestion: lowercase single word (`flatlord`) — no Git/npm conflict issues.
+"Flatlord" is a working name; the repo and package are `flatlord`. Check GitHub, npm and the domain again before any public rename.
 
 ## 8. Out of scope (do not build)
 
