@@ -16,11 +16,6 @@ function nextMonthStart(month: string): string {
 }
 
 /**
- * Earliest date the replacement may be recorded on: not before the old
- * meter's installation or its latest reading, and not inside any month
- * that already has a (non-discarded) statement on the unit.
- */
-/**
  * B-55: the date a reading is billed on. The engine bills a reading in its
  * reading_date's month and never recomputes a month that already has a
  * (non-discarded) statement, so a reading dated inside such a month — or
@@ -40,6 +35,38 @@ export function billableReadingDate(params: {
   return candidates.reduce((max, d) => (d > max ? d : max));
 }
 
+/**
+ * B-58: the date a reading gets when the owner verifies it. Entry-time
+ * redating isn't enough: the month may have been drafted while the reading
+ * was still waiting. Same rule as above, with one exception — if a reading
+ * taken later is already verified, that one closed the billed month and
+ * already covers this one's consumption. Moving the older, lower value past
+ * it would make it the meter's "latest" and produce a negative delta, so it
+ * keeps its own date and the engine never picks it.
+ */
+export function verifiedReadingDate(params: {
+  readingDate: string;
+  createdAt: string;
+  installedAt: string | null;
+  statementMonths: string[];
+  verifiedReadings: { readingDate: string; createdAt: string }[]; // same meter
+}): string {
+  const target = billableReadingDate(params);
+  if (target === params.readingDate) return target;
+  const superseded = params.verifiedReadings.some(
+    (v) =>
+      v.readingDate < target &&
+      (v.readingDate > params.readingDate ||
+        (v.readingDate === params.readingDate && Date.parse(v.createdAt) > Date.parse(params.createdAt))),
+  );
+  return superseded ? params.readingDate : target;
+}
+
+/**
+ * Earliest date the replacement may be recorded on: not before the old
+ * meter's installation or its latest reading, and not inside any month
+ * that already has a (non-discarded) statement on the unit.
+ */
 export function earliestReplacementDate(params: {
   installedAt: string;
   latestReadingDate: string | null;

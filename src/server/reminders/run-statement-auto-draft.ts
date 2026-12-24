@@ -78,12 +78,13 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
       const { data: readingRows } = meterIds.length
         ? await service
             .from("meter_readings")
-            .select("meter_id, reading_date, status")
+            .select("meter_id, reading_date, created_at, status")
             .in("meter_id", meterIds)
         : { data: [] };
       const readings: AutoDraftReading[] = (readingRows ?? []).map((r) => ({
         meterId: r.meter_id as string,
         readingDate: r.reading_date as string,
+        createdAt: r.created_at as string,
         status: r.status as string,
       }));
 

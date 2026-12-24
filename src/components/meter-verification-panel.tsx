@@ -132,6 +132,10 @@ export function MeterVerificationPanel({
           return;
         }
         toast.success(t("verifySuccess"));
+        // B-58: this month was already billed — say where the reading went.
+        if (result.redatedTo) {
+          toast.info(t("readingRedated", { date: format.dateTime(new Date(`${result.redatedTo}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }));
+        }
         router.refresh();
         advanceToNextPending();
       } catch {

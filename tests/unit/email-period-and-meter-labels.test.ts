@@ -44,7 +44,7 @@ describe("assessAutoDraftReadiness — missing meters", () => {
       { id: "a", label: "Meter", kind: "electricity" as const, installedAt: "2020-01-01", removedAt: null },
       { id: "b", label: "Meter", kind: "gas" as const, installedAt: "2020-01-01", removedAt: null },
     ];
-    const readings = [{ meterId: "a", readingDate: "2026-09-30", status: "verified" }];
+    const readings = [{ meterId: "a", readingDate: "2026-09-30", createdAt: "2026-09-30T10:00:00Z", status: "verified" }];
     const result = assessAutoDraftReadiness("2026-09-01", meters, readings);
     expect(result).toEqual({ ready: false, missingMeterLabels: ["Meter"], missingMeters: [meters[1]] });
   });

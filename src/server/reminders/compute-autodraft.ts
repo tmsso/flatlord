@@ -74,6 +74,7 @@ export interface AutoDraftMeter {
 export interface AutoDraftReading {
   meterId: string;
   readingDate: string;
+  createdAt: string;
   status: string;
 }
 
@@ -81,10 +82,19 @@ export type AutoDraftReadiness =
   | { ready: true }
   | { ready: false; missingMeterLabels: string[]; missingMeters: AutoDraftMeter[] };
 
+function isLater(a: AutoDraftReading, b: AutoDraftReading): boolean {
+  return a.readingDate === b.readingDate ? Date.parse(a.createdAt) > Date.parse(b.createdAt) : a.readingDate > b.readingDate;
+}
+
 /**
  * Decide whether every meter that was active during `periodMonth` has a
  * `verified` reading dated within that month. `ready: false` carries the
  * labels of the meters still missing one, for the blocked-alert body.
+ *
+ * A `submitted` reading later than the verified one also blocks (B-58): a
+ * reading redated to the 1st counts as this month's, and drafting on it
+ * would leave the month's real reading, still waiting for the owner, out.
+ * An older leftover submission doesn't block — the later one replaced it.
  */
 export function assessAutoDraftReadiness(
   periodMonth: string,
@@ -94,10 +104,10 @@ export function assessAutoDraftReadiness(
   const active = meters.filter((m) => isMeterActiveInPeriod(m.installedAt, m.removedAt, periodMonth));
   const missingMeters: AutoDraftMeter[] = [];
   for (const meter of active) {
-    const hasVerified = readings.some(
-      (r) => r.meterId === meter.id && r.status === "verified" && periodContainsDate(periodMonth, r.readingDate),
-    );
-    if (!hasVerified) missingMeters.push(meter);
+    const inPeriod = readings.filter((r) => r.meterId === meter.id && periodContainsDate(periodMonth, r.readingDate));
+    const verified = inPeriod.filter((r) => r.status === "verified");
+    const hasLaterPending = inPeriod.some((r) => r.status === "submitted" && verified.every((v) => isLater(r, v)));
+    if (verified.length === 0 || hasLaterPending) missingMeters.push(meter);
   }
   return missingMeters.length === 0
     ? { ready: true }

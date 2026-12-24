@@ -67,8 +67,8 @@ describe("assessAutoDraftReadiness", () => {
 
   it("is ready when every active meter has a verified in-period reading", () => {
     const readings: AutoDraftReading[] = [
-      { meterId: "m-elec", readingDate: "2026-08-27", status: "verified" },
-      { meterId: "m-water", readingDate: "2026-08-27", status: "verified" },
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+      { meterId: "m-water", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
     ];
     expect(assessAutoDraftReadiness(period, meters, readings)).toEqual({ ready: true });
   });
@@ -79,8 +79,8 @@ describe("assessAutoDraftReadiness", () => {
 
   it("reports the labels of meters missing a verified reading", () => {
     const readings: AutoDraftReading[] = [
-      { meterId: "m-elec", readingDate: "2026-08-27", status: "verified" },
-      { meterId: "m-water", readingDate: "2026-08-27", status: "submitted" }, // not verified
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+      { meterId: "m-water", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "submitted" }, // not verified
     ];
     expect(assessAutoDraftReadiness(period, meters, readings)).toMatchObject({
       ready: false,
@@ -90,8 +90,8 @@ describe("assessAutoDraftReadiness", () => {
 
   it("ignores a verified reading dated outside the period", () => {
     const readings: AutoDraftReading[] = [
-      { meterId: "m-elec", readingDate: "2026-08-27", status: "verified" },
-      { meterId: "m-water", readingDate: "2026-07-27", status: "verified" }, // previous month
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+      { meterId: "m-water", readingDate: "2026-07-27", createdAt: "2026-07-27T10:00:00Z", status: "verified" }, // previous month
     ];
     expect(assessAutoDraftReadiness(period, meters, readings)).toMatchObject({
       ready: false,
@@ -105,9 +105,27 @@ describe("assessAutoDraftReadiness", () => {
       { id: "m-gas", label: "Gas", installedAt: "2026-09-10", removedAt: null },
     ];
     const readings: AutoDraftReading[] = [
-      { meterId: "m-elec", readingDate: "2026-08-27", status: "verified" },
-      { meterId: "m-water", readingDate: "2026-08-27", status: "verified" },
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+      { meterId: "m-water", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
     ];
     expect(assessAutoDraftReadiness(period, withFutureMeter, readings)).toEqual({ ready: true });
+  });
+
+  it("waits for a later reading that is still unverified (B-58)", () => {
+    const readings: AutoDraftReading[] = [
+      { meterId: "m-elec", readingDate: "2026-08-01", createdAt: "2026-07-28T10:00:00Z", status: "verified" }, // redated
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "submitted" },
+      { meterId: "m-water", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+    ];
+    expect(assessAutoDraftReadiness(period, meters, readings)).toMatchObject({ ready: false, missingMeterLabels: ["Electricity"] });
+  });
+
+  it("isn't blocked by an older leftover submission", () => {
+    const readings: AutoDraftReading[] = [
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T09:00:00Z", status: "submitted" },
+      { meterId: "m-elec", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+      { meterId: "m-water", readingDate: "2026-08-27", createdAt: "2026-08-27T10:00:00Z", status: "verified" },
+    ];
+    expect(assessAutoDraftReadiness(period, meters, readings)).toEqual({ ready: true });
   });
 });
