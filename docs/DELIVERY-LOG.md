@@ -192,3 +192,18 @@ Goal (owner: "defaults", owner-only deployments and merges approved for the batc
 - **New backlog:** B-57 (dashboard counts readings by current month, misses redated ones).
 - **Not verified:** both Auth hooks end to end (not enabled in either dashboard); the real Auth error text for a refused Google sign-up (assumed to contain "invitation").
 - **B-13 — handover snapshots:** `0039` (`migrate-prod` before merge), D-49. Dev 13/13 on a local prod build (move-in via tenancy page, immutable after item edit, owner + tenant PDF 200, foreign PDF 404, hu tenant view, offboarding step via move-out snapshot with id in audit); RLS 7/7 against dev. `fresh-owner.ts` cleanup now also removes inventory items + handover snapshots.
+
+## Long batch 2026-12-24 — the monthly cycle can't silently go wrong
+
+Goal (owner: "defaults", merging allowed for the batch): billing, readings and the daily job must fail visibly or not at all. No migrations.
+
+- **#111 — CI:** `main` red since 2026-12-19 on new advisories (`minimatch`, `es-toolkit`, `semver`); floors in `pnpm-workspace.yaml`, runtime audit 6 → 0. The audit is its own job now: as a step it had stopped the build and all database/RLS tests from running.
+- **#112 — B-59:** found by reading the code, then reproduced on dev: `R`, `Enter` and Ctrl+R changed a verified reading; Ctrl+R also rejected one still waiting. Fixed in the server actions and the shortcuts (D-50).
+- **#113 — B-58:** verify-time redate (D-51). Dev: submit → draft → verify → next draft bills 40 kWh; a superseded reading keeps its date.
+- **#114 — B-60:** cron outcome (D-52). Before: failed loads and sends counted as `ok`; a failed lookup could re-send overdue alerts, draft without readings, or launch a duplicate campaign.
+- **#115 — B-57:** wider than filed — the queue never listed any reading.
+- **#116 — B-11:** wider than filed — about 80 queries incl. `Promise.all`. Tenant pages now survive two active tenancies; the proxy answers 503 instead of signing out on a failed profile lookup.
+- **#117 — B-61:** Budapest "today", security headers.
+- **New backlog:** B-62 (correct a verified reading), B-63 (catch up missed reminders).
+- **Not verified:** whether the shortcut bug ever hit a real reading on prod (owner's read-only query: `status = 'rejected' and confirmed_at is not null` → expect 0); a scheduled cron run on the new code; the midnight date change outside unit tests. One smoke run (owner, en) failed with two sweeps in parallel, cause not captured; it passed on two reruns.
+- **Gotcha:** `.maybeSingle()` errors on two rows; combined with `.throwOnError()` it needs `.limit(1)` wherever more than one can match.

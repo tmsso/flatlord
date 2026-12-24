@@ -4,7 +4,7 @@ Sequencing authority for **open** work. Companions: `CLAUDE.md` (domain rules, r
 
 **How to read this file.** Phases list only what is still open. Every open item carries a **Done means** line — that is the verification bar a session must meet before calling it shipped (real dev-project click-through, not "tests pass"). Shipped items move to `docs/DELIVERY-LOG.md`; do not accumulate status prose here.
 
-## Status at a glance (2026-11-06, after the long batch)
+## Status at a glance (2026-12-24, after the long batch)
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -25,13 +25,10 @@ The "do not start a phase before its predecessor is accepted" rule was suppresse
 
 - [x] ~~Migrate prod `0035`–`0036`, merge #85 → #86~~ — done 2026-10-22 (migrate-prod run `39824691967`, then merged).
 - [ ] **Sign-in email on prod (B-54)**: custom SMTP via Resend configured by the owner 2026-10-22 (domain `tmsso.com` verified in Resend). Redirect URL `https://flatlord.tmsso.com/**` added 2026-10-22. Still open: Site URL switch confirmed, and one real login link sent to an invited non-team inbox (B-54's "done means").
-- [ ] **Confirm D-40** (field-change approvals stay reachable with the requests module off) — built default.
 - [x] ~~Merge the 2026-10-23 chain~~ — done 2026-11-06 by the session on the owner's approval (`migrate-prod` `0037`, then #99 → #102), after the #104 security patch.
 - [ ] **Optional Auth hooks** (each: dev first, then prod; rollback = toggle off). (a) **Before User Created** → `public.before_user_created_hook` (B-49, `0038` on both): check an uninvited Google sign-in lands on `/login?error=not_invited`. (b) **Customize Access Token** → `public.custom_access_token_hook` (B-03, `0037`): re-run the B-03 check, expect `user_role`. Both projects already sign with ES256: **don't touch JWT Keys, never revoke the legacy secret** (D-47).
-- [ ] **Turn on Dependabot alerts + security updates** (GitHub → Settings → Code security) — the CI audit gate only runs on pushes.
-- [ ] **Confirm D-48** (B-55: a reading in a billed month is redated to the first open date) and **D-49** (B-13: handover snapshots immutable, tenant can read, photos referenced not embedded) — built defaults.
-- [ ] **Confirm D-46** (meter replacement can't be dated in a billed month; earliest open date + physical date in audit) — built default, B-52.
-- [ ] **Confirm D-44 / D-45** (offboarding wizard state in `audit_log`, final-statement and pro-rata rules, tenant lockout; "settle from deposit" also records the payment) — built defaults, B-43.
+- [x] ~~Confirm D-40, D-44, D-45, D-46, D-48, D-49~~ — owner confirmed all built defaults 2026-12-24.
+- [ ] **Turn on Dependabot alerts + security updates** (GitHub → Settings → Code security) — the CI audit gate only runs on pushes: advisories published in November–December went unnoticed until a docs push turned `main` red on 2026-12-19.
 - [x] ~~Tenant email live~~ — 2026-10-22: sender kept; the owner pointed the real tenant's `contact_email` on prod at their own alias until the acceptance run (read-only check matched).
 - [x] ~~Second-owner readiness chain #75 → #82~~ — migrated and merged 2026-10-14 (owner-visibility check passed).
 

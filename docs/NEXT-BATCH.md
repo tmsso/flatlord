@@ -1,35 +1,35 @@
 # Next batch — recommended next three items
 
-Rewritten 2026-11-06 at the end of the "security patch / B-55 / B-49" long batch (PRs #104–#108 + the B-13 PR, all merged by the session; see `docs/DELIVERY-LOG.md`).
+Rewritten 2026-12-24 at the end of the "monthly cycle can't silently go wrong" long batch (PRs #111–#117 + docs; see `docs/DELIVERY-LOG.md`).
 
 **Valid while** `git log -1 --format=%h -- ROADMAP.md` equals `git log -1 --format=%h -- docs/NEXT-BATCH.md` (both changed in the same commit). If they differ, the roadmap moved on — re-derive from `ROADMAP.md` + `BACKLOG.md` instead of trusting this file, and say so.
 
 ## Preconditions to check first
 
-1. Health check green (migration drift, `cron-last-run`), CI on `main` green.
-2. Either Auth hook enabled by the owner? If the before-user-created hook is on, an uninvited Google sign-in must land on `/login?error=not_invited` — if it shows `auth_failed`, the real error text differs from the assumed "invitation" (fix in `src/app/auth/callback/route.ts`).
-3. D-40, D-44, D-45, D-46, D-48 confirmed or changed?
+1. CI on `main` green, both jobs (`audit` can go red with no code change), and the health check green. `cron-last-run` red now means something inside the run failed: read `cron_runs.error`.
+2. The owner's prod check for B-59 (delivery log) returned 0? If not, repair those readings first.
+3. Did the December statement draft and bill correctly? It is the first month on the new rules.
 4. Ask about ship autonomy and merge permission fresh.
 
 ## The three
 
-### 1. B-57 — dashboard misses next-month readings (S)
+### 1. B-63 — catch up missed reminders (S)
 
-Follow-up of B-55: the needs-attention queue / stepper should include submitted readings dated after the current month.
+Completes B-60: a failed day is now visible, but its reminders are still lost.
 
-### 2. B-11 — `assertNoQueryError` on secondary queries (M)
+### 2. B-62 — correct a verified reading (M)
 
-Mechanical, low risk.
+Since B-59 there is no way to fix a typo the owner confirmed.
 
-### 3. B-04 — Sentry (S)
+### 3. B-09 — generated Supabase types (M)
 
-Needs the owner's Sentry project/DSN first (third-party data, confirm-first). Without it, take B-09 (generated Supabase types) instead.
+Kept out of the last batch because it touches the same lines as B-11.
 
 ## Alternatives
 
-- **B-09** generated Supabase types (M).
-- **B-44** taxation module (L).
+- **B-44** taxation module (L) — timely after year end; reconfirm the tax rules against NAV first.
+- **B-04** Sentry (S) — needs the owner's project/DSN.
 
 ## Session logistics
 
-Unchanged from the previous batch: `/verify`; DB tests are CI-only (except self-cleaning ones); real verification on **dev** (`kqrzqbocruwafvuodatb`) against a local **production build** — check `.next/BUILD_ID`'s time, and start `next start` only *after* the build finishes; scripts that import `server-only` modules need `NODE_OPTIONS=--conditions=react-server`; `tests/e2e/verify-*.local.ts` are git-excluded; stop the server with `pgrep -f "^next-server" | xargs -r kill`; `gh run list` after every push.
+`/verify`; DB tests are CI-only (except self-cleaning ones); real verification on **dev** (`kqrzqbocruwafvuodatb`) against a local **production build** — check `.next/BUILD_ID`'s time, start `next start` only *after* the build finishes, run nothing heavy beside a build; scripts that import `server-only` modules need `NODE_OPTIONS=--conditions=react-server`; `tests/e2e/*.local.ts` are git-excluded (`fixture.local.ts` builds an owner + flat + meters); the smoke sweep takes about a minute per role and locale; stop the server with `pgrep -f "^next-server" | xargs -r kill`; `gh run list` after every push.
