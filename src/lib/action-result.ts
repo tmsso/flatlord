@@ -20,6 +20,7 @@ export const ACTION_ERRORS = [
   "offboardingIncomplete",
   "noDepositToApply",
   "requestNotOpen",
+  "readingNotPending",
 ] as const;
 
 export type ActionErrorCode = (typeof ACTION_ERRORS)[number];

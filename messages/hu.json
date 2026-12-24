@@ -988,7 +988,8 @@
     "noProRataCredit": "Nincs hozzáadható időarányos jóváírás (nincs bérleti díj, vagy az elszámolás már ki van állítva).",
     "offboardingIncomplete": "A bérlet lezárása előtt zárj le vagy hagyj ki minden lépést.",
     "noDepositToApply": "Nincs felhasználható kaució.",
-    "requestNotOpen": "Ez a kérés már nincs nyitott állapotban."
+    "requestNotOpen": "Ez a kérés már nincs nyitott állapotban.",
+    "readingNotPending": "Ezt a leolvasást már jóváhagyták vagy visszaküldték."
   },
   "tenancyPicker": {
     "label": "Bérlet"

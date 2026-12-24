@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { verifyMeterReading } from "@/server/billing/verify-meter-reading";
 import { rejectMeterReading } from "@/server/billing/reject-meter-reading";
 import { createDraftStatement } from "@/server/billing/create-draft-statement";
+import { verificationShortcut } from "@/lib/billing/verification-shortcut";
 import { computeMeterBatchProgress, type MeterBatchReadingInput } from "@/lib/billing/compute-meter-batch-progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,7 +125,12 @@ export function MeterVerificationPanel({
     if (!selectedReading) return;
     startVerifying(async () => {
       try {
-        await verifyMeterReading({ readingId: selectedReading.id, confirmedValue: Number(values.value.replace(",", ".")) });
+        const result = await verifyMeterReading({ readingId: selectedReading.id, confirmedValue: Number(values.value.replace(",", ".")) });
+        if (!result.ok) {
+          toast.error(tErr(result.error));
+          router.refresh();
+          return;
+        }
         toast.success(t("verifySuccess"));
         router.refresh();
         advanceToNextPending();
@@ -138,7 +144,12 @@ export function MeterVerificationPanel({
     if (!selectedReading) return;
     startRejecting(async () => {
       try {
-        await rejectMeterReading({ readingId: selectedReading.id });
+        const result = await rejectMeterReading({ readingId: selectedReading.id });
+        if (!result.ok) {
+          toast.error(tErr(result.error));
+          router.refresh();
+          return;
+        }
         toast.success(t("rejectSuccess"));
         router.refresh();
         advanceToNextPending();
@@ -163,28 +174,41 @@ export function MeterVerificationPanel({
     });
   }
 
+  // One rule for the buttons and the shortcuts (B-59): a reading that was
+  // already decided may be billed, so it can't be decided again.
+  const canDecide = selectedReading?.status === "submitted" && !isVerifying && !isRejecting;
+
   useEffect(() => {
     function handler(e: KeyboardEvent) {
-      const target = e.target as HTMLElement;
-      const isTyping = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
-      if (e.key === "ArrowUp" && !isTyping) {
+      const action = verificationShortcut(
+        {
+          key: e.key,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          altKey: e.altKey,
+          repeat: e.repeat,
+          targetTag: (e.target as HTMLElement | null)?.tagName ?? "",
+        },
+        canDecide,
+      );
+      if (action === "previous") {
         e.preventDefault();
         select(Math.max(0, selectedIndex - 1));
-      } else if (e.key === "ArrowDown" && !isTyping) {
+      } else if (action === "next") {
         e.preventDefault();
         select(Math.min(meters.length - 1, selectedIndex + 1));
-      } else if ((e.key === "e" || e.key === "E") && !isTyping) {
+      } else if (action === "edit") {
         confirmedInputRef.current?.focus();
-      } else if ((e.key === "r" || e.key === "R") && !isTyping) {
+      } else if (action === "reject") {
         handleReject();
-      } else if (e.key === "Enter" && !isTyping) {
+      } else if (action === "verify") {
         void handleSubmit(handleVerify)();
       }
     }
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIndex, meters, selectedReading]);
+  }, [selectedIndex, meters, selectedReading, canDecide]);
 
   const money = (amount: number) => format.number(amount, { style: "currency", currency: "HUF", maximumFractionDigits: 0 });
   const num = (n: number) => format.number(n, { maximumFractionDigits: 3 });
@@ -399,11 +423,11 @@ export function MeterVerificationPanel({
                         variant="outline"
                         className="border-destructive-border text-destructive hover:bg-destructive-bg"
                         onClick={handleReject}
-                        disabled={isRejecting || selectedReading.status !== "submitted"}
+                        disabled={!canDecide}
                       >
                         {t("askForRetake")}
                       </Button>
-                      <Button type="submit" disabled={isVerifying || selectedReading.status !== "submitted"}>
+                      <Button type="submit" disabled={!canDecide}>
                         {t("verifyAndNext")} ↵
                       </Button>
                     </div>

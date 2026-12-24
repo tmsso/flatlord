@@ -988,7 +988,8 @@
     "noProRataCredit": "There is no pro-rata credit to add (no rent rate, or the statement is already issued).",
     "offboardingIncomplete": "Resolve or skip every step before ending the tenancy.",
     "noDepositToApply": "There is no deposit left to apply.",
-    "requestNotOpen": "This request is no longer open."
+    "requestNotOpen": "This request is no longer open.",
+    "readingNotPending": "This reading has already been verified or sent back."
   },
   "tenancyPicker": {
     "label": "Tenancy"
