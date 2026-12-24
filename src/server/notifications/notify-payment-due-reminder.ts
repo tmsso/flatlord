@@ -5,6 +5,7 @@ import { resolveAmountDueContext } from "@/server/notifications/resolve-amount-d
 import { createNotification } from "@/server/notifications/create-notification";
 import { shouldEmailNotification } from "@/lib/notifications/notification-categories";
 import { logStatementDelivery } from "@/server/billing/log-statement-delivery";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // Automatic counterpart to send-amount-due-email.ts's admin-triggered
 // one-off send (ROADMAP Phase 4 item 1) — fired by the daily cron, not a
@@ -44,7 +45,7 @@ export async function notifyPaymentDueReminder(params: { statementId: string }) 
       subject: context.subject,
       text: context.body,
     });
-    if (sendError) console.error("notifyPaymentDueReminder: send failed", sendError.message);
+    if (sendError) reportProblem("notifyPaymentDueReminder: send failed", sendError.message);
     await logStatementDelivery(service, {
       statementId: params.statementId,
       channel: "email",
@@ -54,6 +55,6 @@ export async function notifyPaymentDueReminder(params: { statementId: string }) 
       error: sendError?.message ?? null,
     });
   } catch (err) {
-    console.error("notifyPaymentDueReminder: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyPaymentDueReminder: unexpected failure", errorMessage(err));
   }
 }

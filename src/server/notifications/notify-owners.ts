@@ -7,6 +7,7 @@ import { createNotification } from "@/server/notifications/create-notification";
 import { shouldEmailNotification } from "@/lib/notifications/notification-categories";
 import { resolveOwnerRecipients, resolveProfileEmail } from "@/server/notifications/resolve-recipients";
 import type { Locale } from "@/i18n/config";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 type Translator = ReturnType<typeof createTranslator>;
 
@@ -56,9 +57,9 @@ export async function notifyOwners(params: {
         subject,
         text: body,
       });
-      if (sendError) console.error("notifyOwners: send failed", params.category, sendError.message);
+      if (sendError) reportProblem("notifyOwners: send failed", params.category, sendError.message);
     }
   } catch (err) {
-    console.error("notifyOwners: unexpected failure", params.category, err instanceof Error ? err.message : err);
+    reportProblem("notifyOwners: unexpected failure", params.category, errorMessage(err));
   }
 }

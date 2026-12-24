@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 export interface CreateNotificationParams {
   recipientProfileId: string;
@@ -27,8 +28,8 @@ export async function createNotification(params: CreateNotificationParams) {
       entity_type: params.entityType ?? null,
       entity_id: params.entityId ?? null,
     });
-    if (error) console.error("createNotification: insert failed", error.message);
+    if (error) reportProblem("createNotification: insert failed", error.message);
   } catch (err) {
-    console.error("createNotification: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("createNotification: unexpected failure", errorMessage(err));
   }
 }

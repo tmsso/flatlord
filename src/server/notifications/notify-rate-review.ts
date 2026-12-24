@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { notifyOwners } from "@/server/notifications/notify-owners";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // "A fixed charge rate is scheduled to end in N days — set the next one"
 // owner alert (ROADMAP Phase 4 lead-reminder batch). Fires
@@ -16,7 +17,7 @@ export async function notifyRateReview(params: { chargeScheduleId: string; leadD
       .eq("id", params.chargeScheduleId)
       .maybeSingle();
     if (error || !schedule || !schedule.property_id || !schedule.valid_to) {
-      console.error("notifyRateReview: schedule not resolvable", params.chargeScheduleId, error?.message);
+      reportProblem("notifyRateReview: schedule not resolvable", params.chargeScheduleId, error?.message);
       return;
     }
 
@@ -49,6 +50,6 @@ export async function notifyRateReview(params: { chargeScheduleId: string; leadD
       }),
     });
   } catch (err) {
-    console.error("notifyRateReview: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyRateReview: unexpected failure", errorMessage(err));
   }
 }
