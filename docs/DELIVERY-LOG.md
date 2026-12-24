@@ -205,5 +205,5 @@ Goal (owner: "defaults", merging allowed for the batch): billing, readings and t
 - **#116 — B-11:** wider than filed — about 80 queries incl. `Promise.all`. Tenant pages now survive two active tenancies; the proxy answers 503 instead of signing out on a failed profile lookup.
 - **#117 — B-61:** Budapest "today", security headers.
 - **New backlog:** B-62 (correct a verified reading), B-63 (catch up missed reminders).
-- **Not verified:** whether the shortcut bug ever hit a real reading on prod (owner's read-only query: `status = 'rejected' and confirmed_at is not null` → expect 0); a scheduled cron run on the new code; the midnight date change outside unit tests. One smoke run (owner, en) failed with two sweeps in parallel, cause not captured; it passed on two reruns.
+- **Not verified:** whether the shortcut bug ever hit a real reading on prod (owner's read-only list of `status = 'rejected'` readings: `confirmed_at` set = a verified one was rejected; not set = check the retake was intended, since Ctrl+R could cause it); a scheduled cron run on the new code; the midnight date change outside unit tests. One smoke run (owner, en) failed with two sweeps in parallel, cause not captured; it passed on two reruns.
 - **Gotcha:** `.maybeSingle()` errors on two rows; combined with `.throwOnError()` it needs `.limit(1)` wherever more than one can match.

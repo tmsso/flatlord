@@ -11,6 +11,21 @@ import { describe, expect, it } from "vitest";
 // losing the page.
 const ROOT = join(__dirname, "../..");
 const SCOPE = ["src/app", "src/lib"];
+// Loaders outside those folders whose result a person reads as fact: pages,
+// PDFs and the amount-due message. Other server modules aren't covered yet.
+const LOADERS = [
+  "src/server/billing/render-statement-pdf.ts",
+  "src/server/documents/generate-declaration.ts",
+  "src/server/field-editability/get-field-policy-map.ts",
+  "src/server/handover/load-handover-snapshots.ts",
+  "src/server/handover/render-handover-pdf.ts",
+  "src/server/modules/get-modules.ts",
+  "src/server/notifications/resolve-amount-due-context.ts",
+  "src/server/offboarding/load-offboarding.ts",
+  "src/server/onboarding/load-onboarding.ts",
+  "src/server/persons/get-required-fields.ts",
+  "src/server/tenancies/get-tenant-access.ts",
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -61,7 +76,7 @@ export function droppedErrors(file: string, text: string): { line: number; expr:
 
 describe("page queries", () => {
   it("never drop their error", () => {
-    const offenders = SCOPE.flatMap((dir) => sourceFiles(join(ROOT, dir))).flatMap((file) =>
+    const offenders = [...SCOPE.flatMap((dir) => sourceFiles(join(ROOT, dir))), ...LOADERS.map((f) => join(ROOT, f))].flatMap((file) =>
       droppedErrors(file, readFileSync(file, "utf8")).map((o) => `${relative(ROOT, file)}:${o.line}`),
     );
     expect(offenders).toEqual([]);

@@ -18,6 +18,7 @@ export async function getFieldRequirements(
     .from("field_requirements")
     .select("field_name, required, note")
     .eq("entity_type", "person")
-    .or(`registration_type.eq.${registrationType},registration_type.is.null`);
+    .or(`registration_type.eq.${registrationType},registration_type.is.null`)
+    .throwOnError();
   return (data ?? []).map((r) => ({ fieldName: r.field_name, required: r.required, note: r.note }));
 }

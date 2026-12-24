@@ -7,7 +7,7 @@ Rewritten 2026-12-24 at the end of the "monthly cycle can't silently go wrong" l
 ## Preconditions to check first
 
 1. CI on `main` green, both jobs (`audit` can go red with no code change), and the health check green. `cron-last-run` red now means something inside the run failed: read `cron_runs.error`.
-2. The owner's prod check for B-59 (delivery log) returned 0? If not, repair those readings first.
+2. The owner's prod list of rejected readings for B-59 (delivery log): every rejection intended, none with `confirmed_at` set? If not, repair those readings first.
 3. Did the December statement draft and bill correctly? It is the first month on the new rules.
 4. Ask about ship autonomy and merge permission fresh.
 

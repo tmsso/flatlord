@@ -79,7 +79,7 @@ export async function loadOnboarding(
             .neq("status", "terminated")
             .order("created_at", { ascending: false })
         : Promise.resolve({ data: [], error: null }),
-      supabase.from("persons").select("id, given_name, family_name").neq("id", profile.personId).order("family_name"),
+      supabase.from("persons").select("id, given_name, family_name").neq("id", profile.personId).order("family_name").throwOnError(),
     ]);
   assertNoQueryError("onboarding/charge_types", ctError);
   assertNoQueryError("onboarding/meters", meterError);
@@ -132,7 +132,7 @@ export async function loadOnboarding(
         .order("period_month", { ascending: false })
         .limit(1)
         .maybeSingle(),
-      supabase.from("tenancies").select("primary_tenant_id").eq("id", tenancy.id).single(),
+      supabase.from("tenancies").select("primary_tenant_id").eq("id", tenancy.id).single().throwOnError(),
     ]);
     assertNoQueryError("onboarding/schedules", schedulesError);
     assertNoQueryError("onboarding/last_billed", lastBilledError);

@@ -43,7 +43,8 @@ export async function renderStatementPdf(
     .from("properties")
     .select("id, name, parent_id, address_line")
     .eq("id", tenancy.unit_id)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
   let propertyName = unit?.name ?? "—";
   let propertyAddress = unit?.address_line ?? null;
   if (!propertyAddress && unit?.parent_id) {
@@ -51,7 +52,8 @@ export async function renderStatementPdf(
       .from("properties")
       .select("name, address_line")
       .eq("id", unit.parent_id)
-      .maybeSingle();
+      .maybeSingle()
+      .throwOnError();
     propertyAddress = parent?.address_line ?? null;
     if (propertyName === "—") propertyName = parent?.name ?? "—";
   }
@@ -60,19 +62,22 @@ export async function renderStatementPdf(
     .from("properties")
     .select("payment_instructions")
     .eq("id", tenancy.property_id)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
 
   const { data: tenant } = await supabase
     .from("persons")
     .select("given_name, family_name")
     .eq("id", tenancy.primary_tenant_id)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
   const tenantName = tenant ? `${tenant.given_name} ${tenant.family_name}` : "—";
 
   const { data: ownershipRows } = await supabase
     .from("property_ownership")
     .select("persons(given_name, family_name)")
-    .eq("property_id", tenancy.property_id);
+    .eq("property_id", tenancy.property_id)
+    .throwOnError();
   const landlordNames =
     (ownershipRows ?? [])
       .map((row) => {
@@ -89,13 +94,15 @@ export async function renderStatementPdf(
     .from("statement_line_items")
     .select("description, quantity, unit_rate, amount, is_billable, meter_id, adjustment_id, sort_order, charge_types(code)")
     .eq("statement_id", statementId)
-    .order("sort_order");
+    .order("sort_order")
+    .throwOnError();
 
   const { data: paymentRows } = await supabase
     .from("payments")
     .select("amount, paid_at, method")
     .eq("statement_id", statementId)
-    .order("paid_at");
+    .order("paid_at")
+    .throwOnError();
 
   // Locale from the caller's own profile — an admin exports in their
   // language, a tenant in theirs.
@@ -104,7 +111,7 @@ export async function renderStatementPdf(
   } = await supabase.auth.getUser();
   let locale = defaultLocale;
   if (user) {
-    const { data: profile } = await supabase.from("profiles").select("locale").eq("id", user.id).maybeSingle();
+    const { data: profile } = await supabase.from("profiles").select("locale").eq("id", user.id).maybeSingle().throwOnError();
     if (isLocale(profile?.locale)) locale = profile.locale;
   }
 

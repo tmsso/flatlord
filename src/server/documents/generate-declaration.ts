@@ -55,7 +55,8 @@ export async function generateDeclaration(input: z.infer<typeof GenerateDeclarat
       .from("properties")
       .select("address_line, hrsz")
       .eq("id", unit.parent_id)
-      .single();
+      .single()
+      .throwOnError();
     addressLine = parent?.address_line ?? null;
     hrsz = parent?.hrsz ?? hrsz;
   }
@@ -63,7 +64,8 @@ export async function generateDeclaration(input: z.infer<typeof GenerateDeclarat
   const { data: ownershipRows } = await supabase
     .from("property_ownership")
     .select("persons(given_name, family_name)")
-    .eq("property_id", tenancy.property_id);
+    .eq("property_id", tenancy.property_id)
+    .throwOnError();
   type PersonRef = { given_name: string; family_name: string };
   const owners = (ownershipRows ?? []).map((row) => {
     const person = row.persons as unknown as PersonRef | PersonRef[] | null;
@@ -87,7 +89,11 @@ export async function generateDeclaration(input: z.infer<typeof GenerateDeclarat
       .select("registration_type")
       .eq("tenancy_id", parsed.tenancyId)
       .eq("person_id", parsed.occupantPersonId)
-      .maybeSingle();
+      // Someone who moved out and back in has two rows (B-11).
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .throwOnError();
     registrationType = occupantRow?.registration_type ?? null;
   }
 
