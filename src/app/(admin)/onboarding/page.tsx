@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadOnboarding } from "@/server/onboarding/load-onboarding";
 import { parseFlow, resolveStep } from "@/lib/onboarding/progress";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { appToday } from "@/lib/app-today";
 
 // B-42 onboarding wizard. ?flow=full|flat|tenant, ?unit= / ?tenancy= keep
 // the focus, ?step= picks a step (default: the first one the database says
@@ -23,7 +24,7 @@ export default async function OnboardingPage({
         data={data}
         step={step}
         loginUrl={`${process.env.NEXT_PUBLIC_APP_URL}/login`}
-        today={new Date().toISOString().slice(0, 10)}
+        today={appToday()}
         personId={params.person}
       />
     </div>

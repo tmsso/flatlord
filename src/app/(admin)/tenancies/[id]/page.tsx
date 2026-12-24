@@ -24,6 +24,7 @@ import { AttachmentsSection } from "@/components/attachments-section";
 import { DeclarationGenerator } from "@/components/declaration-generator";
 import { HandoverSection } from "@/components/handover-section";
 import { loadHandoverSnapshots } from "@/server/handover/load-handover-snapshots";
+import { appToday } from "@/lib/app-today";
 
 type PersonRef = { given_name: string; family_name: string };
 type PropertyRef = { name: string };
@@ -82,7 +83,7 @@ export default async function TenancyDetailPage({ params }: { params: Promise<{ 
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .throwOnError(),
-      getTenancyChartData(supabase, id, 12, new Date().toISOString().slice(0, 10)),
+      getTenancyChartData(supabase, id, 12, appToday()),
       // Phase 4b admin analytics — admin-shell only. getTenancyAnalytics /
       // CumulativeLedgerChart must never be imported under src/app/(tenant):
       // the cumulative ledger is the running total-paid-to-date IDEAS.md
@@ -201,7 +202,7 @@ export default async function TenancyDetailPage({ params }: { params: Promise<{ 
         }))}
         lastBilledPeriod={lastBilled?.period_month ?? null}
         termStart={tenancy.term_start}
-        today={new Date().toISOString().slice(0, 10)}
+        today={appToday()}
       />
       <HandoverSection tenancyId={id} snapshots={handoverSnapshots} canTake />
       <ContractsSection

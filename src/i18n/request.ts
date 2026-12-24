@@ -1,6 +1,6 @@
 import { getRequestConfig } from "next-intl/server";
 import { cookies } from "next/headers";
-import { defaultLocale, isLocale, localeCookieName } from "./config";
+import { APP_TIME_ZONE, defaultLocale, isLocale, localeCookieName } from "./config";
 
 export default getRequestConfig(async () => {
   const cookieStore = await cookies();
@@ -15,7 +15,7 @@ export default getRequestConfig(async () => {
     // passes this to the client provider too, so server and browser agree.
     // Per-property time zones would only matter for properties outside
     // Hungary — not a case today.
-    timeZone: "Europe/Budapest",
+    timeZone: APP_TIME_ZONE,
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });

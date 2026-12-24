@@ -7,6 +7,7 @@ import { requireOwnerPersonId } from "@/server/auth/require-owner";
 import { logAudit } from "@/server/audit/log";
 import { fail, type ActionResult } from "@/lib/action-result";
 import { computeDepositBalance, type DepositTransactionType } from "@/lib/deposits/compute-deposit-balance";
+import { appToday } from "@/lib/app-today";
 
 const SettleFromDepositSchema = z.object({ tenancyId: z.string().uuid() });
 
@@ -38,7 +39,7 @@ export async function settleFromDeposit(input: z.infer<typeof SettleFromDepositS
   if (balance <= 0) return fail("noDepositToApply");
 
   const t = await getTranslations("offboarding");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
   let settled = 0;
   for (const s of statements ?? []) {
     if (balance <= 0) break;

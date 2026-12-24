@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { buildBackupArchive } from "@/lib/backup/build-backup-archive";
+import { appToday } from "@/lib/app-today";
 
 export const runtime = "nodejs";
 // Hobby's default function timeout (10s) isn't enough for a full export
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
     return new Response("Backup export failed", { status: 500 });
   }
 
-  const filename = `flatlord-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+  const filename = `flatlord-backup-${appToday()}.zip`;
   return new Response(new Uint8Array(archive), {
     status: 200,
     headers: {

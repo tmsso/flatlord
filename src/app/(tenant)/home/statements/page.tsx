@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { TenantStatementsList } from "@/components/tenant-statements-list";
+import { appToday } from "@/lib/app-today";
 
 export default async function TenantStatementsPage() {
   const t = await getTranslations("statements");
@@ -40,7 +41,7 @@ export default async function TenantStatementsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-lg font-semibold">{t("title")}</h1>
       <TenantStatementsList
-        today={new Date().toISOString().slice(0, 10)}
+        today={appToday()}
         statements={(statements ?? []).map((s) => ({
           id: s.id,
           periodMonth: s.period_month,

@@ -4,6 +4,7 @@ import { getDashboardData } from "@/lib/dashboard/get-dashboard-data";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { getOwnerModules } from "@/server/modules/get-modules";
 import { listActiveTenancies, pickTenancy } from "@/lib/tenancies/list-active-tenancies";
+import { appToday } from "@/lib/app-today";
 
 function shiftMonth(periodMonth: string, delta: number): string {
   const [year, month] = periodMonth.split("-").map(Number);
@@ -17,7 +18,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const { month, tenancy: requestedTenancyId } = await searchParams;
   const supabase = await createClient();
   const profile = await getCurrentProfile(supabase);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
   const viewMonth = month ?? `${today.slice(0, 7)}-01`;
 
   const [modules, tenancyOptions] = await Promise.all([

@@ -5,6 +5,7 @@ import { getTenantModules } from "@/server/modules/get-modules";
 import { pickActiveSchedule, type ChargeScheduleInput } from "@/lib/billing/compute-statement";
 import { MeterReadingFlow, type MeterFlowMeter } from "@/components/meter-reading-flow";
 import { resolveMeterReadingWindow } from "@/server/reminders/compute-lead-reminders";
+import { appToday } from "@/lib/app-today";
 
 export default async function TenantMetersPage() {
   const supabase = await createClient();
@@ -27,7 +28,7 @@ export default async function TenantMetersPage() {
 
   // Stage 1: everything that only needs `tenancy` (already fetched above)
   // — independent of each other, run concurrently (BACKLOG.md B-02).
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
   const [{ data: meterRows }, { data: scheduleRows }] = await Promise.all([
     supabase.from("meters").select("id, label, base_value, charge_type_id").eq("unit_id", tenancy.unit_id)
       // B-55: by date window, so a future-dated replacement shows the old meter until the swap.
@@ -53,7 +54,7 @@ export default async function TenantMetersPage() {
     validTo: s.valid_to,
   }));
 
-  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+  const currentMonthPrefix = appToday().slice(0, 7);
 
   // Stage 2: depends on stage-1 results (meterIds, chargeTypeIds) —
   // independent of each other.

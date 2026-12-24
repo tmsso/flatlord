@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { TenantStatementDetail } from "@/components/tenant-statement-detail";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
+import { appToday } from "@/lib/app-today";
 
 export default async function TenantStatementDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -70,7 +71,7 @@ export default async function TenantStatementDetailPage({ params }: { params: Pr
           };
         })}
         payments={(paymentRows ?? []).map((p) => ({ id: p.id, amount: p.amount, paidAt: p.paid_at, method: p.method }))}
-        today={new Date().toISOString().slice(0, 10)}
+        today={appToday()}
       />
     </div>
   );

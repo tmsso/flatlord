@@ -21,6 +21,7 @@ import { TenantAttachmentsList } from "@/components/tenant-attachments-list";
 import { TenantInventorySection } from "@/components/tenant-inventory-section";
 import { HandoverSection } from "@/components/handover-section";
 import { loadHandoverSnapshots } from "@/server/handover/load-handover-snapshots";
+import { appToday } from "@/lib/app-today";
 
 export default async function TenantHomePage() {
   const tHome = await getTranslations("tenantProfile");
@@ -61,7 +62,7 @@ export default async function TenantHomePage() {
 
   type PropertyRef = { name: string; address_line: string | null };
   type ChargeTypeRef = { code: string | null; unit: string | null };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
   const readingWindow = resolveMeterReadingWindow(tenancy?.meter_reading_config, today);
   const property = tenancy?.properties as unknown as PropertyRef | PropertyRef[] | null;
   const addressLine = (Array.isArray(property) ? property[0] : property)?.address_line;
@@ -91,7 +92,7 @@ export default async function TenantHomePage() {
           .maybeSingle()
           .throwOnError()
       : Promise.resolve({ data: null }),
-    tenancy ? getTenancyChartData(supabase, tenancy.id, 6, new Date().toISOString().slice(0, 10)) : Promise.resolve(null),
+    tenancy ? getTenancyChartData(supabase, tenancy.id, 6, appToday()) : Promise.resolve(null),
     // RLS (tenant_scope_contracts) already restricts this to active/
     // superseded versions of the caller's own tenancy — no extra filter here.
     tenancy
@@ -268,7 +269,7 @@ export default async function TenantHomePage() {
             unit: chargeTypeRef?.unit ?? null,
           };
         })}
-        today={new Date().toISOString().slice(0, 10)}
+        today={appToday()}
       />
       {tenancy && (
         <div className="flex flex-col gap-2">

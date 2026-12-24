@@ -6,6 +6,7 @@ import {
   type CumulativeLedgerPoint,
 } from "@/lib/analytics/compute-cumulative-ledger";
 import { buildTenancyTimeline, type TimelineEvent } from "@/lib/analytics/build-tenancy-timeline";
+import { appToday } from "@/lib/app-today";
 
 // Server loader for the Phase 4b admin analytics section on the admin
 // tenancy detail page. ADMIN-ONLY: this must never be imported from
@@ -59,7 +60,7 @@ export async function getTenancyAnalytics(
     ? computeCumulativeLedger({
         statements: issuedStatements.map((s) => ({ issuedAt: s.issued_at, total: s.total })),
         payments: (paymentRows ?? []).map((p) => ({ paidAt: p.paid_at as string, amount: p.amount })),
-        months: monthsRange(`${anchors[0]}-01`, new Date().toISOString().slice(0, 10)),
+        months: monthsRange(`${anchors[0]}-01`, appToday()),
       })
     : [];
 

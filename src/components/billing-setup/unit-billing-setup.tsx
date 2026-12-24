@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { appToday } from "@/lib/app-today";
 
 export interface ChargeTypeRow {
   id: string;
@@ -365,7 +366,7 @@ export function AddMeterDialog({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -493,7 +494,7 @@ function RetireMeterDialog({ meter, onSaved }: { meter: MeterRow; onSaved: () =>
           <p className="text-[13px] text-muted-foreground">{t("retireHint")}</p>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`retire-${meter.id}`}>{t("removedAtLabel")}</Label>
-            <Input id={`retire-${meter.id}`} name="removedAt" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
+            <Input id={`retire-${meter.id}`} name="removedAt" type="date" defaultValue={appToday()} />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
@@ -519,7 +520,7 @@ function ReplaceMeterDialog({ meter, onSaved }: { meter: MeterRow; onSaved: () =
   const errorMessage = useErrorMessage();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => appToday());
   const [actualSwapDate, setActualSwapDate] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -571,7 +572,7 @@ function ReplaceMeterDialog({ meter, onSaved }: { meter: MeterRow; onSaved: () =
         setOpen(next);
         if (next) {
           setError(null);
-          setDate(new Date().toISOString().slice(0, 10));
+          setDate(appToday());
           setActualSwapDate(null);
         }
       }}

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { StatementDetail } from "@/components/statement-detail";
 import { resolveAmountDueContext } from "@/server/notifications/resolve-amount-due-context";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
+import { appToday } from "@/lib/app-today";
 
 export default async function AdminStatementDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -122,7 +123,7 @@ export default async function AdminStatementDetailPage({ params }: { params: Pro
         createdAt: d.created_at,
         automatic: d.created_by == null,
       }))}
-      today={new Date().toISOString().slice(0, 10)}
+      today={appToday()}
       waLink={waLink}
       canSendEmail={canSendEmail}
     />
