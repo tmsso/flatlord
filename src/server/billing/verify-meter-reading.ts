@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwnerPersonId } from "@/server/auth/require-owner";
+import { fail, type ActionResult } from "@/lib/action-result";
 
 const VerifyMeterReadingSchema = z.object({
   readingId: z.string().uuid(),
@@ -14,7 +15,7 @@ const VerifyMeterReadingSchema = z.object({
 // happens for a genuinely bad tenant entry: verify a different value, no
 // separate override flag needed at this step (see submit-meter-reading.ts
 // for where the ≥previous check does apply, at entry time).
-export async function verifyMeterReading(input: { readingId: string; confirmedValue: number }) {
+export async function verifyMeterReading(input: { readingId: string; confirmedValue: number }): Promise<ActionResult> {
   const parsed = VerifyMeterReadingSchema.parse(input);
   const supabase = await createClient();
 
@@ -22,7 +23,10 @@ export async function verifyMeterReading(input: { readingId: string; confirmedVa
   const { personId } = await requireOwnerPersonId(supabase);
 
   // RLS (owner_update_meter_readings) remains the real enforcement.
-  const { error } = await supabase
+  // Only a submitted reading can be verified (B-59): a verified one may
+  // already be billed, and the UI guard alone was bypassed by a shortcut.
+  // The filter is part of the UPDATE, so two decisions can't race.
+  const { data: updated, error } = await supabase
     .from("meter_readings")
     .update({
       confirmed_value: parsed.confirmedValue,
@@ -30,6 +34,11 @@ export async function verifyMeterReading(input: { readingId: string; confirmedVa
       confirmed_at: new Date().toISOString(),
       status: "verified",
     })
-    .eq("id", parsed.readingId);
+    .eq("id", parsed.readingId)
+    .eq("status", "submitted")
+    .select("id")
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (!updated) return fail("readingNotPending");
+  return { ok: true };
 }
