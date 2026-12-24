@@ -55,14 +55,19 @@ export async function resolveAmountDueContext(supabase: SupabaseClient, statemen
     .from("properties")
     .select("payment_instructions")
     .eq("id", tenancy.property_id)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, locale")
     .eq("person_id", tenancy.primary_tenant_id)
     .eq("role", "tenant")
-    .maybeSingle();
+    // Newest login: a tenant re-invited with another address has two (B-11).
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .throwOnError();
   const locale = isLocale(profile?.locale) ? profile.locale : defaultLocale;
 
   const numberLocale = locale === "hu" ? "hu-HU" : "en-US";
