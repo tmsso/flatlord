@@ -31,13 +31,15 @@ export default async function TenantStatementDetailPage({ params }: { params: Pr
     .from("statement_line_items")
     .select("id, description, quantity, unit_rate, amount, is_billable, charge_schedule_id, meter_id, adjustment_id, sort_order, charge_types(code)")
     .eq("statement_id", id)
-    .order("sort_order");
+    .order("sort_order")
+    .throwOnError();
 
   const { data: paymentRows } = await supabase
     .from("payments")
     .select("id, amount, paid_at, method")
     .eq("statement_id", id)
-    .order("paid_at");
+    .order("paid_at")
+    .throwOnError();
 
   return (
     <div className="flex flex-col gap-6">

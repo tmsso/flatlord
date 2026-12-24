@@ -93,10 +93,10 @@ export async function getDashboardData(
 ): Promise<DashboardData> {
   // Stage 1: only needs personId (already known).
   const [{ data: ownershipRows }, { data: draftRows }] = await Promise.all([
-    supabase.from("property_ownership").select("property_id").eq("person_id", personId),
+    supabase.from("property_ownership").select("property_id").eq("person_id", personId).throwOnError(),
     // voided_at excluded (BACKLOG.md B-05) — a discarded draft must not
     // inflate the "N drafts awaiting issue" count.
-    supabase.from("statements").select("id").eq("status", "draft").is("voided_at", null),
+    supabase.from("statements").select("id").eq("status", "draft").is("voided_at", null).throwOnError(),
   ]);
   const rootPropertyIds = (ownershipRows ?? []).map((o) => o.property_id);
   const draftCount = draftRows?.length ?? 0;
@@ -167,7 +167,7 @@ export async function getDashboardData(
     chartData,
     { data: lastPaymentRow },
   ] = await Promise.all([
-    supabase.from("tenancy_occupants").select("id").eq("tenancy_id", tenancyRow.id).is("move_out", null),
+    supabase.from("tenancy_occupants").select("id").eq("tenancy_id", tenancyRow.id).is("move_out", null).throwOnError(),
     supabase
       .from("contracts")
       .select("version, term_end, notice_days")
@@ -175,7 +175,8 @@ export async function getDashboardData(
       .eq("status", "active")
       .order("version", { ascending: false })
       .limit(1)
-      .maybeSingle(),
+      .maybeSingle()
+      .throwOnError(),
     // By date window, like the verification page (B-55): a future-dated
     // replacement keeps the old meter until the swap.
     supabase
@@ -183,7 +184,8 @@ export async function getDashboardData(
       .select("id")
       .eq("unit_id", tenancyRow.unit_id)
       .lte("installed_at", today)
-      .or(`removed_at.is.null,removed_at.gt.${today}`),
+      .or(`removed_at.is.null,removed_at.gt.${today}`)
+      .throwOnError(),
     // voided_at excluded on both (BACKLOG.md B-05) — a discarded draft
     // shouldn't appear as a phantom row in "recent statements" (the
     // second query is already status-scoped to issued/partially_paid, so
@@ -195,20 +197,23 @@ export async function getDashboardData(
       .eq("tenancy_id", tenancyRow.id)
       .is("voided_at", null)
       .order("period_month", { ascending: false })
-      .limit(6),
+      .limit(6)
+      .throwOnError(),
     supabase
       .from("statements")
       .select("id, period_month, status, due_date, issued_at, total")
       .eq("tenancy_id", tenancyRow.id)
       .is("voided_at", null)
-      .in("status", ["issued", "partially_paid"]),
+      .in("status", ["issued", "partially_paid"])
+      .throwOnError(),
     supabase
       .from("requests")
       .select("id, category, title, description, change_payload, created_at")
       .eq("tenancy_id", tenancyRow.id)
       .eq("status", "open")
       .order("created_at", { ascending: true })
-      .limit(10),
+      .limit(10)
+      .throwOnError(),
     supabase
       .from("inventory_items")
       .select("id, title, action_by_date, action_by_reason")
@@ -216,9 +221,10 @@ export async function getDashboardData(
       .eq("status", "active")
       .not("action_by_date", "is", null)
       .order("action_by_date", { ascending: true })
-      .limit(5),
+      .limit(5)
+      .throwOnError(),
     getTenancyChartData(supabase, tenancyRow.id, 6, today),
-    supabase.from("payments").select("amount, paid_at, method").eq("tenancy_id", tenancyRow.id).order("paid_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("payments").select("amount, paid_at, method").eq("tenancy_id", tenancyRow.id).order("paid_at", { ascending: false }).limit(1).maybeSingle().throwOnError(),
   ]);
 
   const meterIds = (meterRows ?? []).map((m) => m.id);
@@ -235,6 +241,7 @@ export async function getDashboardData(
           .from("payments")
           .select("statement_id, amount")
           .in("statement_id", [...new Set([...outstandingIds, ...recentIds])])
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     meterIds.length
       ? supabase
@@ -244,6 +251,7 @@ export async function getDashboardData(
           .eq("status", "verified")
           .gte("reading_date", periodStart)
           .lt("reading_date", periodEnd)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     // Any month, not just the viewed one: a reading can be dated on the 1st
     // of next month (D-48). Bounded to the past year; no upper bound.
@@ -253,6 +261,7 @@ export async function getDashboardData(
           .select("id, meter_id, reading_date, created_at, status")
           .in("meter_id", meterIds)
           .gte("reading_date", `${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
 

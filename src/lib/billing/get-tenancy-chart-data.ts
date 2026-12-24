@@ -10,7 +10,8 @@ export async function getTenancyChartData(supabase: SupabaseClient, tenancyId: s
     .select("id, period_month")
     .eq("tenancy_id", tenancyId)
     .gte("period_month", months[0])
-    .neq("status", "draft");
+    .neq("status", "draft")
+    .throwOnError();
 
   const statementIds = (statementRows ?? []).map((s) => s.id);
   const periodByStatement = new Map((statementRows ?? []).map((s) => [s.id, s.period_month]));
@@ -20,6 +21,7 @@ export async function getTenancyChartData(supabase: SupabaseClient, tenancyId: s
         .from("statement_line_items")
         .select("statement_id, quantity, amount, adjustment_id, charge_types(id, code, name, kind, unit, sort_order)")
         .in("statement_id", statementIds)
+        .throwOnError()
     : { data: [] };
 
   type ChargeTypeRef = { id: string; code: string | null; name: string; kind: "fixed" | "metered" | "tracked_only" | "one_off"; unit: string | null; sort_order: number };

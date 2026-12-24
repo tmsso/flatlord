@@ -10,8 +10,9 @@ export default async function NewTenancyPage() {
     .from("properties")
     .select("id, name, type")
     .in("type", ["flat", "room"])
-    .order("name");
-  const { data: persons } = await supabase.from("persons").select("id, given_name, family_name").order("family_name");
+    .order("name")
+    .throwOnError();
+  const { data: persons } = await supabase.from("persons").select("id, given_name, family_name").order("family_name").throwOnError();
 
   return (
     <div className="flex flex-col gap-4">

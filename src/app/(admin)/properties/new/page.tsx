@@ -10,7 +10,8 @@ export default async function NewPropertyPage() {
     .from("properties")
     .select("id, name, type")
     .in("type", ["house", "flat"])
-    .order("name");
+    .order("name")
+    .throwOnError();
 
   return (
     <div className="flex flex-col gap-4">

@@ -15,7 +15,11 @@ export default async function TenantMetersPage() {
     .select("id, unit_id, meter_reading_config")
     .eq("primary_tenant_id", profile.personId)
     .eq("status", "active")
-    .maybeSingle();
+    // Newest first: .maybeSingle() fails on two rows (B-11).
+    .order("term_start", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .throwOnError();
 
   if (!tenancy) {
     return <MeterReadingFlow tenancyId={null} meters={[]} />;
@@ -28,13 +32,14 @@ export default async function TenantMetersPage() {
     supabase.from("meters").select("id, label, base_value, charge_type_id").eq("unit_id", tenancy.unit_id)
       // B-55: by date window, so a future-dated replacement shows the old meter until the swap.
       .lte("installed_at", today)
-      .or(`removed_at.is.null,removed_at.gt.${today}`),
+      .or(`removed_at.is.null,removed_at.gt.${today}`)
+      .throwOnError(),
     // D1: tenant_scope_metered_charge_schedules (0011) grants read access to
     // just the currently active metered rate for this tenancy — nothing
     // else. pickActiveSchedule applies the same "covers today" rule the
     // billing engine itself uses, so the estimate can't drift from what
     // actually gets billed.
-    supabase.from("charge_schedules").select("id, charge_type_id, amount, rate_per_unit, valid_from, valid_to").eq("tenancy_id", tenancy.id),
+    supabase.from("charge_schedules").select("id, charge_type_id, amount, rate_per_unit, valid_from, valid_to").eq("tenancy_id", tenancy.id).throwOnError(),
   ]);
   const meters = meterRows ?? [];
   const meterIds = meters.map((m) => m.id);
@@ -53,7 +58,7 @@ export default async function TenantMetersPage() {
   // Stage 2: depends on stage-1 results (meterIds, chargeTypeIds) —
   // independent of each other.
   const [{ data: chargeTypeRows }, { data: verifiedReadings }, { data: thisMonthReadings }] = await Promise.all([
-    chargeTypeIds.length ? supabase.from("charge_types").select("id, unit, code").in("id", chargeTypeIds) : Promise.resolve({ data: [] }),
+    chargeTypeIds.length ? supabase.from("charge_types").select("id, unit, code").in("id", chargeTypeIds).throwOnError() : Promise.resolve({ data: [] }),
     // Previous value = latest verified reading's confirmed_value, falling
     // back to the meter's base_value — same anchor submit-meter-reading.ts
     // uses server-side for the ≥previous check, so the display here and the
@@ -66,6 +71,7 @@ export default async function TenantMetersPage() {
           .eq("status", "verified")
           .order("reading_date", { ascending: false })
           .order("created_at", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     meterIds.length
       ? supabase
@@ -74,6 +80,7 @@ export default async function TenantMetersPage() {
           .in("meter_id", meterIds)
           .gte("reading_date", `${currentMonthPrefix}-01`)
           .order("created_at", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
   const unitByChargeType = new Map((chargeTypeRows ?? []).map((ct) => [ct.id, ct.unit ?? ""]));

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { signUrls } from "@/lib/supabase/sign-urls";
 import { pickActiveSchedule, type ChargeScheduleInput } from "@/lib/billing/compute-statement";
 import { MeterVerificationPanel, type AdminMeterRow } from "@/components/meter-verification-panel";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
@@ -41,10 +42,11 @@ export default async function AdminMeterVerificationPage({
     supabase.from("meters").select("id, label, base_value, charge_type_id").eq("unit_id", tenancy.unit_id)
       // B-55: by date window, so a future-dated replacement shows the old meter until the swap.
       .lte("installed_at", today)
-      .or(`removed_at.is.null,removed_at.gt.${today}`),
+      .or(`removed_at.is.null,removed_at.gt.${today}`)
+      .throwOnError(),
     // Owner has full charge_schedules access — the rate this period's
     // statement will actually use, via the same pickActiveSchedule rule.
-    supabase.from("charge_schedules").select("id, charge_type_id, amount, rate_per_unit, valid_from, valid_to").eq("tenancy_id", tenancy.id),
+    supabase.from("charge_schedules").select("id, charge_type_id, amount, rate_per_unit, valid_from, valid_to").eq("tenancy_id", tenancy.id).throwOnError(),
   ]);
   const meters = meterRows ?? [];
   const meterIds = meters.map((m) => m.id);
@@ -61,7 +63,7 @@ export default async function AdminMeterVerificationPage({
   // Stage 2: depends on stage-1 results (meterIds, chargeTypeIds) —
   // independent of each other.
   const [{ data: chargeTypeRows }, { data: monthReadingRows }, { data: priorVerifiedRows }] = await Promise.all([
-    chargeTypeIds.length ? supabase.from("charge_types").select("id, unit, code").in("id", chargeTypeIds) : Promise.resolve({ data: [] }),
+    chargeTypeIds.length ? supabase.from("charge_types").select("id, unit, code").in("id", chargeTypeIds).throwOnError() : Promise.resolve({ data: [] }),
     meterIds.length
       ? supabase
           .from("meter_readings")
@@ -69,6 +71,7 @@ export default async function AdminMeterVerificationPage({
           .in("meter_id", meterIds)
           .gte("reading_date", periodStart)
           .lt("reading_date", periodEnd)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     // Previous value = latest verified reading strictly before this
     // period, falling back to the meter's base_value — same anchor the
@@ -82,6 +85,7 @@ export default async function AdminMeterVerificationPage({
           .lt("reading_date", periodStart)
           .order("reading_date", { ascending: false })
           .order("created_at", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
   const unitByChargeType = new Map((chargeTypeRows ?? []).map((ct) => [ct.id, ct.unit ?? ""]));
@@ -105,7 +109,7 @@ export default async function AdminMeterVerificationPage({
 
   // Stage 3: depends on stage-2 results (photoPaths).
   const { data: signedUrls } = photoPaths.length
-    ? await supabase.storage.from("meter-photos").createSignedUrls(photoPaths, 600)
+    ? await signUrls(supabase, "meter-photos", photoPaths)
     : { data: [] };
   const signedUrlByPath = new Map((signedUrls ?? []).map((s) => [s.path, s.signedUrl]));
 

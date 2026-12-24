@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { signUrls } from "@/lib/supabase/sign-urls";
 import { PersonForm } from "@/components/person-form";
 import { getFieldRequirements } from "@/server/persons/get-required-fields";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
@@ -39,14 +40,16 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
       .select("primary_tenant_registration_type, status, unit_id, properties(name)")
       .eq("primary_tenant_id", id)
       .neq("status", "terminated")
-      .limit(1),
+      .limit(1)
+      .throwOnError(),
     supabase
       .from("attachments")
       .select("id, file_name, size_bytes, note, created_at, storage_path")
       .eq("entity_type", "person")
       .eq("entity_id", id)
       .is("deleted_at", null)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .throwOnError(),
   ]);
 
   let registrationType: RegistrationType | null = null;
@@ -71,8 +74,9 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
           .eq("person_id", id)
           .is("move_out", null)
           .limit(1)
+          .throwOnError()
       : Promise.resolve({ data: null }),
-    attachmentPaths.length ? supabase.storage.from("attachments").createSignedUrls(attachmentPaths, 600) : Promise.resolve({ data: [] }),
+    attachmentPaths.length ? signUrls(supabase, "attachments", attachmentPaths) : Promise.resolve({ data: [] }),
   ]);
 
   if (!registrationType && occupantRows?.[0]?.registration_type) {

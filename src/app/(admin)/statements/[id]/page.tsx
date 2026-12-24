@@ -29,8 +29,9 @@ export default async function AdminStatementDetailPage({ params }: { params: Pro
         "id, description, quantity, unit_rate, amount, is_billable, charge_schedule_id, meter_id, adjustment_id, sort_order, charge_types(code, unit), charge_schedules(valid_from), meters(base_value), from_reading:meter_readings!from_reading_id(confirmed_value, entered_value), to_reading:meter_readings!to_reading_id(confirmed_value, entered_value)",
       )
       .eq("statement_id", id)
-      .order("sort_order"),
-    supabase.from("payments").select("id, amount, paid_at, method, note, created_at").eq("statement_id", id).order("paid_at"),
+      .order("sort_order")
+      .throwOnError(),
+    supabase.from("payments").select("id, amount, paid_at, method, note, created_at").eq("statement_id", id).order("paid_at").throwOnError(),
     supabase
       .from("statement_deliveries")
       .select("id, channel, kind, status, created_by, created_at")
