@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { signUrls } from "@/lib/supabase/sign-urls";
 import { TenancyDetail } from "@/components/tenancy-detail";
 import { getTenancyChartData } from "@/lib/billing/get-tenancy-chart-data";
 import { MeterConsumptionChart } from "@/components/meter-consumption-chart";
@@ -58,25 +59,29 @@ export default async function TenancyDetailPage({ params }: { params: Promise<{ 
         .from("tenancy_occupants")
         .select("id, person_id, relationship, registration_type, move_in, move_out, persons(given_name, family_name)")
         .eq("tenancy_id", id)
-        .order("move_in"),
-      supabase.from("persons").select("id, given_name, family_name").order("family_name"),
+        .order("move_in")
+        .throwOnError(),
+      supabase.from("persons").select("id, given_name, family_name").order("family_name").throwOnError(),
       supabase
         .from("contracts")
         .select("id, version, status, term_start, term_end, notice_days, deposit_amount, deposit_currency, signed_at, document_path")
         .eq("tenancy_id", id)
-        .order("version", { ascending: false }),
+        .order("version", { ascending: false })
+        .throwOnError(),
       supabase
         .from("deposit_transactions")
         .select("id, type, amount, currency, transaction_date, note")
         .eq("tenancy_id", id)
-        .order("transaction_date", { ascending: true }),
+        .order("transaction_date", { ascending: true })
+        .throwOnError(),
       supabase
         .from("attachments")
         .select("id, file_name, size_bytes, note, created_at, storage_path")
         .eq("entity_type", "tenancy")
         .eq("entity_id", id)
         .is("deleted_at", null)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .throwOnError(),
       getTenancyChartData(supabase, id, 12, new Date().toISOString().slice(0, 10)),
       // Phase 4b admin analytics — admin-shell only. getTenancyAnalytics /
       // CumulativeLedgerChart must never be imported under src/app/(tenant):
@@ -123,8 +128,8 @@ export default async function TenancyDetailPage({ params }: { params: Promise<{ 
 
   // Stage 2: depends on stage-1 results (the path lists just built above).
   const [{ data: contractSignedUrls }, { data: attachmentSignedUrls }] = await Promise.all([
-    contractPaths.length ? supabase.storage.from("contracts").createSignedUrls(contractPaths, 600) : Promise.resolve({ data: [] }),
-    attachmentPaths.length ? supabase.storage.from("attachments").createSignedUrls(attachmentPaths, 600) : Promise.resolve({ data: [] }),
+    contractPaths.length ? signUrls(supabase, "contracts", contractPaths) : Promise.resolve({ data: [] }),
+    attachmentPaths.length ? signUrls(supabase, "attachments", attachmentPaths) : Promise.resolve({ data: [] }),
   ]);
   const contractUrlByPath = new Map((contractSignedUrls ?? []).map((s) => [s.path, s.signedUrl]));
   const attachmentUrlByPath = new Map((attachmentSignedUrls ?? []).map((s) => [s.path, s.signedUrl]));

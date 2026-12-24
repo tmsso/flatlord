@@ -18,7 +18,7 @@ export default async function AdminSettingsPage() {
   const profile = await getCurrentProfile(supabase);
 
   const modules = await getOwnerModules(supabase, profile.userId);
-  const { data: ownProfile } = await supabase.from("profiles").select("notification_prefs").eq("id", profile.userId).maybeSingle();
+  const { data: ownProfile } = await supabase.from("profiles").select("notification_prefs").eq("id", profile.userId).maybeSingle().throwOnError();
 
   // owner_scope_invites RLS restricts this to the caller's own reads as an
   // owner; consumed/revoked invites are excluded — they're done, not
@@ -28,7 +28,8 @@ export default async function AdminSettingsPage() {
     .select("id, email, role, expires_at")
     .is("consumed_at", null)
     .is("revoked_at", null)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .throwOnError();
 
   // Field policies are per root property (migration 0032); RLS returns only
   // the properties this owner owns.

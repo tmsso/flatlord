@@ -35,7 +35,8 @@ export default async function AdminRequestsPage() {
       .from("tenancies")
       .select("id, properties(name), persons(given_name, family_name)")
       .eq("status", "active")
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .throwOnError(),
     getRequestItemOptions(supabase),
   ]);
 

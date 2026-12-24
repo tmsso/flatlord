@@ -70,7 +70,15 @@ export async function updateSession(request: NextRequest) {
   if (claimedRole) {
     profile = { role: claimedRole };
   } else {
-    const { data } = await supabase.from("profiles").select("role").eq("id", claims.sub).maybeSingle();
+    const { data, error } = await supabase.from("profiles").select("role").eq("id", claims.sub).maybeSingle();
+    // A failed lookup isn't "no profile": falling through would sign the
+    // user out with "not invited" on a database blip (B-11). Letting the
+    // request pass would skip the role check, so stop here, session intact.
+    // No body on purpose: the browser shows its own localised error page.
+    if (error) {
+      console.error("proxy: profile lookup failed", error.message);
+      return new NextResponse(null, { status: 503, headers: { "Retry-After": "5" } });
+    }
     profile = data;
   }
 

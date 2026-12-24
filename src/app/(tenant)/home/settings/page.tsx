@@ -33,12 +33,16 @@ export default async function TenantProfilePage() {
     )
     .eq("primary_tenant_id", profile.personId)
     .eq("status", "active")
-    .maybeSingle();
+    // Newest first: .maybeSingle() fails on two rows (B-11).
+    .order("term_start", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .throwOnError();
 
-  const { data: self } = await supabase.from("persons").select(SELF_SELECT_COLUMNS).eq("id", profile.personId).maybeSingle();
+  const { data: self } = await supabase.from("persons").select(SELF_SELECT_COLUMNS).eq("id", profile.personId).maybeSingle().throwOnError();
   const selfRow = self as unknown as Record<string, string | null> | null;
 
-  const { data: ownProfile } = await supabase.from("profiles").select("notification_prefs").eq("id", profile.userId).maybeSingle();
+  const { data: ownProfile } = await supabase.from("profiles").select("notification_prefs").eq("id", profile.userId).maybeSingle().throwOnError();
 
   const { data: occupantRows } = tenancy
     ? await supabase
@@ -46,6 +50,7 @@ export default async function TenantProfilePage() {
         .select("id, relationship, registration_type, move_in, move_out, persons(given_name, family_name, document_type, document_number, dob)")
         .eq("tenancy_id", tenancy.id)
         .is("move_out", null)
+        .throwOnError()
     : { data: [] };
 
   const policyMap = await getFieldPolicyMap(
@@ -62,7 +67,8 @@ export default async function TenantProfilePage() {
     .select("change_payload")
     .eq("initiated_by", profile.personId)
     .eq("status", "open")
-    .eq("category", "personal_data_change");
+    .eq("category", "personal_data_change")
+    .throwOnError();
   type ChangePayload = { fieldName?: string; newValue?: string | null };
   const pendingByField = new Map<string, string | null>();
   for (const row of pendingRequestRows ?? []) {

@@ -13,7 +13,11 @@ export default async function TenantStatementsPage() {
     .select("id")
     .eq("primary_tenant_id", profile.personId)
     .eq("status", "active")
-    .maybeSingle();
+    // Newest first: .maybeSingle() fails on two rows (B-11).
+    .order("term_start", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+    .throwOnError();
 
   // RLS already scopes statements to the caller's own tenancy — the
   // tenancy_id filter here is belt-and-suspenders, not the only guard.
@@ -29,6 +33,7 @@ export default async function TenantStatementsPage() {
         .is("voided_at", null)
         .neq("status", "draft")
         .order("period_month", { ascending: false })
+        .throwOnError()
     : { data: [] };
 
   return (

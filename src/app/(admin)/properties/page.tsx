@@ -13,7 +13,8 @@ export default async function PropertiesPage() {
     .from("properties")
     .select("id, parent_id, root_property_id, type, name, hrsz, active")
     .order("root_property_id")
-    .order("parent_id", { nullsFirst: true });
+    .order("parent_id", { nullsFirst: true })
+    .throwOnError();
 
   const nodes: PropertyTreeNode[] = (rows ?? []).map((r) => ({
     id: r.id,

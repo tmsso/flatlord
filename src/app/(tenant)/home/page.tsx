@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Camera, Clock } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { signUrls } from "@/lib/supabase/sign-urls";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { getTenantModules } from "@/server/modules/get-modules";
 import { TenantAmountDue } from "@/components/tenant-amount-due";
@@ -36,13 +37,17 @@ export default async function TenantHomePage() {
   // none of these depend on each other, so they run concurrently instead
   // of one round-trip each (BACKLOG.md B-02).
   const [{ data: self }, { data: tenancy }, { data: personAttachmentRows }] = await Promise.all([
-    supabase.from("persons").select("given_name").eq("id", profile.personId).maybeSingle(),
+    supabase.from("persons").select("given_name").eq("id", profile.personId).maybeSingle().throwOnError(),
     supabase
       .from("tenancies")
       .select("id, unit_id, meter_reading_config, properties(name, address_line)")
       .eq("primary_tenant_id", profile.personId)
       .eq("status", "active")
-      .maybeSingle(),
+      // Newest first: .maybeSingle() fails on two rows (B-11).
+      .order("term_start", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .throwOnError(),
     // RLS (tenant_scope_attachments) already restricts these to the
     // caller's own person record — no extra filter here.
     supabase
@@ -50,7 +55,8 @@ export default async function TenantHomePage() {
       .select("id, file_name, size_bytes, created_at, storage_path")
       .eq("entity_type", "person")
       .eq("entity_id", profile.personId)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .throwOnError(),
   ]);
 
   type PropertyRef = { name: string; address_line: string | null };
@@ -83,6 +89,7 @@ export default async function TenantHomePage() {
           .order("period_month", { ascending: false })
           .limit(1)
           .maybeSingle()
+          .throwOnError()
       : Promise.resolve({ data: null }),
     tenancy ? getTenancyChartData(supabase, tenancy.id, 6, new Date().toISOString().slice(0, 10)) : Promise.resolve(null),
     // RLS (tenant_scope_contracts) already restricts this to active/
@@ -93,6 +100,7 @@ export default async function TenantHomePage() {
           .select("id, version, status, term_start, term_end, document_path")
           .eq("tenancy_id", tenancy.id)
           .order("version", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     // RLS (tenant_scope_deposit_transactions) already restricts this to the
     // caller's own tenancy — no extra filter here.
@@ -102,6 +110,7 @@ export default async function TenantHomePage() {
           .select("id, type, amount, currency, transaction_date, note")
           .eq("tenancy_id", tenancy.id)
           .order("transaction_date", { ascending: true })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     // RLS (tenant_scope_attachments) already restricts these to the
     // caller's own tenancy — no extra filter here.
@@ -112,6 +121,7 @@ export default async function TenantHomePage() {
           .eq("entity_type", "tenancy")
           .eq("entity_id", tenancy.id)
           .order("created_at", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     // RLS (tenant_scope_inventory_items) already restricts these to the
     // active-tenancy's unit — no extra filter here.
@@ -122,6 +132,7 @@ export default async function TenantHomePage() {
           .eq("unit_id", tenancy.unit_id)
           .eq("status", "active")
           .order("title")
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     // .maybeSingle() errors (silently swallowed by the {data}-only
     // destructure here) if more than one row comes back — possible in
@@ -138,6 +149,7 @@ export default async function TenantHomePage() {
           .order("initiated_at", { ascending: false })
           .limit(1)
           .maybeSingle()
+          .throwOnError()
       : Promise.resolve({ data: null }),
     tenancy
       ? supabase
@@ -146,6 +158,7 @@ export default async function TenantHomePage() {
           .eq("tenancy_id", tenancy.id)
           .order("created_at", { ascending: false })
           .limit(2)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -172,17 +185,19 @@ export default async function TenantHomePage() {
           .select("id, description, quantity, unit_rate, amount, is_billable, charge_schedule_id, meter_id, adjustment_id, sort_order, charge_types(code, unit)")
           .eq("statement_id", statement.id)
           .order("sort_order")
+          .throwOnError()
       : Promise.resolve({ data: [] }),
-    statement ? supabase.from("payments").select("amount").eq("statement_id", statement.id) : Promise.resolve({ data: [] }),
-    contractPaths.length ? supabase.storage.from("contracts").createSignedUrls(contractPaths, 600) : Promise.resolve({ data: [] }),
+    statement ? supabase.from("payments").select("amount").eq("statement_id", statement.id).throwOnError() : Promise.resolve({ data: [] }),
+    contractPaths.length ? signUrls(supabase, "contracts", contractPaths) : Promise.resolve({ data: [] }),
     allAttachmentPaths.length
-      ? supabase.storage.from("attachments").createSignedUrls(allAttachmentPaths, 600)
+      ? signUrls(supabase, "attachments", allAttachmentPaths)
       : Promise.resolve({ data: [] }),
     openCampaign
       ? supabase
           .from("inventory_reconfirmation_items")
           .select("id, inventory_item_id, status, inventory_items(title)")
           .eq("reconfirmation_id", openCampaign.id)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
 

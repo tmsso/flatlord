@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { signUrls } from "@/lib/supabase/sign-urls";
 import { PropertyDetail } from "@/components/property-detail";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
 import { InventorySection } from "@/components/inventory-section";
@@ -47,9 +48,10 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
             .from("property_ownership")
             .select("id, person_id, percentage, persons(given_name, family_name)")
             .eq("property_id", property.root_property_id)
+            .throwOnError()
         : Promise.resolve({ data: [] }),
-      supabase.from("persons").select("id, given_name, family_name").order("family_name"),
-      supabase.from("properties").select("id, name, type, hrsz, active").eq("parent_id", id).order("name"),
+      supabase.from("persons").select("id, given_name, family_name").order("family_name").throwOnError(),
+      supabase.from("properties").select("id, name, type, hrsz, active").eq("parent_id", id).order("name").throwOnError(),
       // Inhabitants of this specific unit: tenancies against it, plus their
       // occupants — property_id (denormalized root) isn't the right scope
       // here, unit_id (the actual lettable node) is.
@@ -57,12 +59,14 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
         .from("tenancies")
         .select("id, primary_tenant_id, primary_tenant_registration_type, status, persons(id, given_name, family_name)")
         .eq("unit_id", id)
-        .neq("status", "terminated"),
+        .neq("status", "terminated")
+        .throwOnError(),
       supabase
         .from("inventory_items")
         .select("id, kind, title, description, owned_by, condition, notes, action_by_date, action_by_reason, status")
         .eq("unit_id", id)
-        .order("created_at", { ascending: false }),
+        .order("created_at", { ascending: false })
+        .throwOnError(),
       isUnit
         ? supabase.from("charge_types").select("id, code, name, kind, unit, active").eq("unit_id", id).order("sort_order")
         : Promise.resolve({ data: [], error: null }),
@@ -90,6 +94,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           .select("id, tenancy_id, relationship, registration_type, move_out, persons(id, given_name, family_name)")
           .in("tenancy_id", tenancyIds)
           .is("move_out", null)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     inventoryIds.length
       ? supabase
@@ -99,6 +104,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           .in("entity_id", inventoryIds)
           .is("deleted_at", null)
           .order("created_at", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
     activeTenancyId
       ? supabase
@@ -106,6 +112,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           .select("id, scope, status, initiated_at, due_date, note")
           .eq("tenancy_id", activeTenancyId)
           .order("initiated_at", { ascending: false })
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -142,13 +149,14 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
   // Stage 3: depends on stage-2 results (path list, campaign ids).
   const [{ data: inventoryAttachmentSignedUrls }, { data: campaignItemRows }] = await Promise.all([
     inventoryAttachmentPaths.length
-      ? supabase.storage.from("attachments").createSignedUrls(inventoryAttachmentPaths, 600)
+      ? signUrls(supabase, "attachments", inventoryAttachmentPaths)
       : Promise.resolve({ data: [] }),
     campaignIds.length
       ? supabase
           .from("inventory_reconfirmation_items")
           .select("id, reconfirmation_id, status, tenant_note, inventory_items(title)")
           .in("reconfirmation_id", campaignIds)
+          .throwOnError()
       : Promise.resolve({ data: [] }),
   ]);
   const inventoryAttachmentUrlByPath = new Map((inventoryAttachmentSignedUrls ?? []).map((s) => [s.path, s.signedUrl]));

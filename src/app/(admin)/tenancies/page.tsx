@@ -15,7 +15,8 @@ export default async function TenanciesPage() {
   const { data: tenancies } = await supabase
     .from("tenancies")
     .select("id, term_start, term_end, status, properties(name), persons(given_name, family_name)")
-    .order("term_start", { ascending: false });
+    .order("term_start", { ascending: false })
+    .throwOnError();
 
   type PropertyRef = { name: string };
   type PersonRef = { given_name: string; family_name: string };

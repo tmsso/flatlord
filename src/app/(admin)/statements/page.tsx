@@ -20,7 +20,8 @@ export default async function AdminStatementsPage({ searchParams }: { searchPara
       "id, tenancy_id, period_month, status, due_date, issued_at, total, tenancies(primary_tenant_id, persons(given_name, family_name))",
     )
     .is("voided_at", null)
-    .order("period_month", { ascending: false });
+    .order("period_month", { ascending: false })
+    .throwOnError();
 
   // B-51: the list stays unfiltered (ended tenancies' history included);
   // the picker only chooses which tenancy "Create draft" targets.

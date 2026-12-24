@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { signUrls } from "@/lib/supabase/sign-urls";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
 import { getCurrentProfile } from "@/lib/auth/current-profile";
 import { RequestThread, type RequestDetail, type RequestMessageRow } from "@/components/requests/request-thread";
@@ -34,10 +35,11 @@ export default async function TenantRequestDetailPage({ params }: { params: Prom
     .eq("entity_type", "request")
     .eq("entity_id", id)
     .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .throwOnError();
   const attachmentPaths = (attachmentRows ?? []).map((a) => a.storage_path).filter((p): p is string => !!p);
   const { data: signedUrls } = attachmentPaths.length
-    ? await supabase.storage.from("attachments").createSignedUrls(attachmentPaths, 600)
+    ? await signUrls(supabase, "attachments", attachmentPaths)
     : { data: [] };
   const urlByPath = new Map((signedUrls ?? []).map((s) => [s.path, s.signedUrl]));
 

@@ -27,7 +27,8 @@ export default async function AdminNoticesPage() {
     .from("tenancies")
     .select("id, properties(name), persons(given_name, family_name)")
     .eq("status", "active")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .throwOnError();
 
   const notices: AdminNoticeRow[] = (noticeRows ?? []).map((n) => {
     const tenancyRef = one(n.tenancies as unknown as TenancyRef | TenancyRef[] | null);

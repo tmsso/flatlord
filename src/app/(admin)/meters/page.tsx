@@ -14,7 +14,8 @@ export default async function AdminMetersPage() {
     .select(
       "id, tenancy_id, reading_date, status, tenancies(primary_tenant_id, persons(given_name, family_name), properties(name))",
     )
-    .order("reading_date", { ascending: false });
+    .order("reading_date", { ascending: false })
+    .throwOnError();
 
   const batches = new Map<
     string,
