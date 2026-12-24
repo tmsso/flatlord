@@ -90,7 +90,7 @@ export async function generateDeclaration(input: z.infer<typeof GenerateDeclarat
       .eq("tenancy_id", parsed.tenancyId)
       .eq("person_id", parsed.occupantPersonId)
       // Someone who moved out and back in has two rows (B-11).
-      .order("created_at", { ascending: false })
+      .order("move_in", { ascending: false, nullsFirst: false })
       .limit(1)
       .maybeSingle()
       .throwOnError();
