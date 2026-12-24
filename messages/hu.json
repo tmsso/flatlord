@@ -781,6 +781,8 @@
     "kindApproval": "Jóváhagyás",
     "kindRequest": "Kérés",
     "kindInventory": "Leltár",
+    "kindReading": "Leolvasás",
+    "readingsToVerify": "{count} mérőállás vár ellenőrzésre",
     "reviewLink": "Elbírálás",
     "consumptionChartTitle": "Villanyfogyasztás",
     "utilitiesViewLink": "Rezsi nézet →",

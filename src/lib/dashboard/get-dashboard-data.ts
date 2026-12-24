@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ModuleSet } from "@/lib/modules";
 import { isFieldApprovalRequest } from "@/lib/requests/is-field-approval";
 import { getTenancyChartData } from "@/lib/billing/get-tenancy-chart-data";
+import { pendingReadingMonths, type PendingReadingMonth } from "@/lib/billing/pending-readings";
 import { isStatementOverdue, type StoredStatementStatus } from "@/lib/billing/is-statement-overdue";
 
 export interface DashboardStatement {
@@ -52,6 +53,8 @@ export interface DashboardData {
     statement: DashboardStatement | null;
   } | null;
   needsAttention: NeedsAttentionItem[];
+  /** Months with readings waiting for verification — they block billing, so the queue lists them first. */
+  pendingReadings: (PendingReadingMonth & { href: string })[];
   chart: Awaited<ReturnType<typeof getTenancyChartData>> | null;
   draftCount: number;
 }
@@ -107,6 +110,7 @@ export async function getDashboardData(
       lastPayment: null,
       currentCycle: null,
       needsAttention: [],
+      pendingReadings: [],
       chart: null,
       draftCount,
     };
@@ -139,6 +143,7 @@ export async function getDashboardData(
       lastPayment: null,
       currentCycle: null,
       needsAttention: [],
+      pendingReadings: [],
       chart: null,
       draftCount,
     };
@@ -171,7 +176,14 @@ export async function getDashboardData(
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase.from("meters").select("id").eq("unit_id", tenancyRow.unit_id).is("removed_at", null),
+    // By date window, like the verification page (B-55): a future-dated
+    // replacement keeps the old meter until the swap.
+    supabase
+      .from("meters")
+      .select("id")
+      .eq("unit_id", tenancyRow.unit_id)
+      .lte("installed_at", today)
+      .or(`removed_at.is.null,removed_at.gt.${today}`),
     // voided_at excluded on both (BACKLOG.md B-05) — a discarded draft
     // shouldn't appear as a phantom row in "recent statements" (the
     // second query is already status-scoped to issued/partially_paid, so
@@ -217,7 +229,7 @@ export async function getDashboardData(
 
   // Stage 4: depends on stage-3 results (statement id lists, meter id
   // list, the derived current period).
-  const [{ data: paymentRows }, { data: verifiedThisPeriod }] = await Promise.all([
+  const [{ data: paymentRows }, { data: verifiedThisPeriod }, { data: recentReadings }] = await Promise.all([
     outstandingIds.length || recentIds.length
       ? supabase
           .from("payments")
@@ -232,6 +244,15 @@ export async function getDashboardData(
           .eq("status", "verified")
           .gte("reading_date", periodStart)
           .lt("reading_date", periodEnd)
+      : Promise.resolve({ data: [] }),
+    // Any month, not just the viewed one: a reading can be dated on the 1st
+    // of next month (D-48). Bounded to the past year; no upper bound.
+    meterIds.length
+      ? supabase
+          .from("meter_readings")
+          .select("id, meter_id, reading_date, created_at, status")
+          .in("meter_id", meterIds)
+          .gte("reading_date", `${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`)
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -304,6 +325,15 @@ export async function getDashboardData(
       href: `/properties/${tenancyRow.unit_id}`,
     });
   }
+  const pendingReadings = pendingReadingMonths(
+    (recentReadings ?? []).map((r) => ({
+      id: r.id,
+      meterId: r.meter_id,
+      readingDate: r.reading_date,
+      createdAt: r.created_at,
+      status: r.status,
+    })),
+  ).map((m) => ({ ...m, href: `/meters/${tenancyRow.id}?month=${m.month}` }));
   needsAttention.sort((a, b) => a.date.localeCompare(b.date));
 
   return {
@@ -328,6 +358,7 @@ export async function getDashboardData(
       statement: currentCycleStatement,
     },
     needsAttention: needsAttention.slice(0, 6),
+    pendingReadings,
     chart: chartData,
     draftCount,
   };

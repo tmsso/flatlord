@@ -781,6 +781,8 @@
     "kindApproval": "Approval",
     "kindRequest": "Request",
     "kindInventory": "Inventory",
+    "kindReading": "Reading",
+    "readingsToVerify": "{count, plural, one {# meter reading to verify} other {# meter readings to verify}}",
     "reviewLink": "Review",
     "consumptionChartTitle": "Electricity consumption",
     "utilitiesViewLink": "Utilities view →",
