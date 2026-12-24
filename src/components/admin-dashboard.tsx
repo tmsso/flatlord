@@ -13,7 +13,7 @@ import { StatusPill, StatementStatusBadge } from "@/components/status-badge";
 import { LifecycleStepper, type LifecycleStep } from "@/components/lifecycle-stepper";
 import { MeterConsumptionChart } from "@/components/meter-consumption-chart";
 import { MonthlyCostChart } from "@/components/monthly-cost-chart";
-import { AlertCircle, Clock, MessageCircle, Wrench } from "lucide-react";
+import { Gauge, AlertCircle, Clock, MessageCircle, Wrench } from "lucide-react";
 import type { DashboardData, NeedsAttentionKind } from "@/lib/dashboard/get-dashboard-data";
 
 // Same private helper duplicated across statement-detail.tsx / statements-
@@ -120,7 +120,7 @@ export function AdminDashboard({
     );
   }
 
-  const { tenancy, currentCycle, outstanding, mostOverdue, lastPayment, recentStatements, needsAttention, chart } = data;
+  const { tenancy, currentCycle, outstanding, mostOverdue, lastPayment, recentStatements, needsAttention, pendingReadings, chart } = data;
 
   const termEndDays = tenancy.termEnd ? daysBetween(today, tenancy.termEnd) : null;
 
@@ -298,9 +298,31 @@ export function AdminDashboard({
         <Card className="overflow-hidden p-0">
           <div className="flex items-center justify-between border-b border-border px-4.5 py-3.5">
             <div className="text-[15px] font-semibold">{t("needsAttentionTitle")}</div>
-            <span className="text-xs text-muted-foreground">{t("needsAttentionCount", { count: needsAttention.length })}</span>
+            <span className="text-xs text-muted-foreground">{t("needsAttentionCount", { count: needsAttention.length + pendingReadings.length })}</span>
           </div>
-          {needsAttention.length === 0 ? (
+          {pendingReadings.map((m, i) => (
+            <div
+              key={m.month}
+              className={
+                "flex items-start gap-2.5 px-4.5 py-3" +
+                (i < pendingReadings.length - 1 || needsAttention.length > 0 ? " border-b border-border" : "")
+              }
+            >
+              <StatusPill tone="warning" icon={Gauge}>
+                {t("kindReading")}
+              </StatusPill>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px]">{t("readingsToVerify", { count: m.count })}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {monthLabel(`${m.month}-01`)} · {dateLabel(m.since.slice(0, 10))}
+                </div>
+              </div>
+              <Link href={m.href} className="shrink-0 text-xs text-primary hover:underline">
+                {t("reviewLink")}
+              </Link>
+            </div>
+          ))}
+          {needsAttention.length + pendingReadings.length === 0 ? (
             <p className="px-4.5 py-3 text-[13px] text-muted-foreground">{t("needsAttentionEmpty")}</p>
           ) : (
             needsAttention.map((item, i) => {
