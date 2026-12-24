@@ -26,6 +26,24 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./fonts/**"],
   },
+  // B-61. frame-ancestors (X-Frame-Options for old browsers): other sites
+  // can't put the app in a frame and trick a signed-in user into clicking.
+  // Only this one CSP directive; a full policy needs per-request nonces.
+  // nosniff: the browser trusts the declared file type. Referrer-Policy:
+  // record ids in our URLs aren't sent to other sites.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

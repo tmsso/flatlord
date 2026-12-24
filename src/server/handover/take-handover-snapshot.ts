@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireOwnerPersonId } from "@/server/auth/require-owner";
 import { buildSnapshotInventory, buildSnapshotMeters } from "@/lib/handover/build-snapshot";
+import { appToday } from "@/lib/app-today";
 
 const TakeSnapshotSchema = z.object({
   tenancyId: z.string().uuid(),
@@ -42,7 +43,7 @@ export async function takeHandoverSnapshot(input: z.input<typeof TakeSnapshotSch
   if (attachmentsRes.error) throw new Error(attachmentsRes.error.message);
   if (readingsRes.error) throw new Error(readingsRes.error.message);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
   const { data: row, error } = await supabase
     .from("handover_snapshots")
     .insert({

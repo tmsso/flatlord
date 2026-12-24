@@ -17,6 +17,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AddTenancyOccupant } from "@/components/add-tenancy-occupant";
+import { appToday } from "@/lib/app-today";
 
 const registrationTypes = ["main_address", "temporary", "casual", "owner_agent"] as const;
 const statuses = ["draft", "active", "ended", "terminated"] as const;
@@ -104,7 +105,7 @@ export function TenancyDetail({ tenancy, occupants, persons }: TenancyDetailProp
     setEndingId(occupantId);
     startTransition(async () => {
       try {
-        await endTenancyOccupancy({ id: occupantId, moveOut: new Date().toISOString().slice(0, 10) });
+        await endTenancyOccupancy({ id: occupantId, moveOut: appToday() });
         router.refresh();
       } catch {
         toast.error(t("errorGeneric"));

@@ -4,6 +4,7 @@ import { signUrls } from "@/lib/supabase/sign-urls";
 import { pickActiveSchedule, type ChargeScheduleInput } from "@/lib/billing/compute-statement";
 import { MeterVerificationPanel, type AdminMeterRow } from "@/components/meter-verification-panel";
 import { assertNoQueryError } from "@/lib/supabase/require-row";
+import { appToday } from "@/lib/app-today";
 
 function nextMonthStart(periodMonth: string): string {
   const [year, month] = periodMonth.split("-").map(Number);
@@ -30,14 +31,14 @@ export default async function AdminMeterVerificationPage({
   assertNoQueryError("meters/[tenancyId]", tenancyError);
   if (!tenancy) notFound();
 
-  const periodMonth = month ?? new Date().toISOString().slice(0, 7);
+  const periodMonth = month ?? appToday().slice(0, 7);
   const periodStart = `${periodMonth}-01`;
   const periodEnd = nextMonthStart(periodMonth);
   const person = Array.isArray(tenancy.persons) ? tenancy.persons[0] : tenancy.persons;
 
   // Stage 1: everything that only needs `tenancy` (already fetched above)
   // — independent of each other, run concurrently (BACKLOG.md B-02).
-  const today = new Date().toISOString().slice(0, 10);
+  const today = appToday();
   const [{ data: meterRows }, { data: scheduleRows }] = await Promise.all([
     supabase.from("meters").select("id, label, base_value, charge_type_id").eq("unit_id", tenancy.unit_id)
       // B-55: by date window, so a future-dated replacement shows the old meter until the swap.

@@ -9,6 +9,7 @@ import { sendInventoryDiscrepancyEmail } from "@/server/notifications/send-inven
 import { notifyRequestEvent } from "@/server/notifications/notify-request-event";
 import { getTranslations } from "next-intl/server";
 import { getPropertyModules } from "@/server/modules/get-modules";
+import { appToday } from "@/lib/app-today";
 
 const SubmitReconfirmationResponseSchema = z.object({
   reconfirmationItemId: z.string().uuid(),
@@ -64,7 +65,7 @@ export async function submitReconfirmationResponse(
       {
         entityType: "inventory_item",
         entityId: reconfirmationItem.inventory_item_id,
-        note: `Reconfirmation photo — ${new Date().toISOString().slice(0, 10)}`,
+        note: `Reconfirmation photo — ${appToday()}`,
         uploadedBy: profile.personId,
       },
       photo,

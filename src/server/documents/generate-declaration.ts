@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireOwnerPersonId } from "@/server/auth/require-owner";
 import { uploadAttachment } from "@/server/attachments/upload-attachment";
 import { DeclarationDocument } from "@/lib/documents/declaration-template";
+import { appToday } from "@/lib/app-today";
 
 const GenerateDeclarationSchema = z.object({
   tenancyId: z.string().uuid(),
@@ -90,7 +91,7 @@ export async function generateDeclaration(input: z.infer<typeof GenerateDeclarat
     registrationType = occupantRow?.registration_type ?? null;
   }
 
-  const issueDate = new Date().toISOString().slice(0, 10);
+  const issueDate = appToday();
 
   const buffer = await renderToBuffer(
     DeclarationDocument({

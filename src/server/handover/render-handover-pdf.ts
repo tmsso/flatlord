@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { HandoverDocument } from "@/lib/documents/handover-template";
 import type { SnapshotInventoryItem, SnapshotMeter } from "@/lib/handover/build-snapshot";
+import { APP_TIME_ZONE } from "@/i18n/config";
 
 // B-13: renders a handover snapshot as a bilingual PDF. The caller's RLS
 // decides visibility (owner → own property, tenant → own tenancy, D-49);
@@ -21,7 +22,7 @@ export async function renderHandoverPdf(supabase: SupabaseClient, snapshotId: st
   } | null;
   const person = t && (Array.isArray(t.persons) ? t.persons[0] : t.persons);
   const property = t && (Array.isArray(t.properties) ? t.properties[0] : t.properties);
-  const takenAt = new Intl.DateTimeFormat("hu-HU", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Budapest" }).format(new Date(s.taken_at));
+  const takenAt = new Intl.DateTimeFormat("hu-HU", { dateStyle: "long", timeStyle: "short", timeZone: APP_TIME_ZONE }).format(new Date(s.taken_at));
 
   const buffer = await renderToBuffer(
     HandoverDocument({

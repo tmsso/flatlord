@@ -41,6 +41,8 @@ export async function GET(request: Request) {
   }
 
   const service = createServiceRoleClient();
+  // UTC on purpose, unlike appToday(): the same-day repeat guards compare it
+  // with UTC timestamps, and at 07:00 UTC both dates are the same.
   const today = new Date().toISOString().slice(0, 10);
 
   // Vercel Cron identifies itself by user agent. Manual triggers (curl,

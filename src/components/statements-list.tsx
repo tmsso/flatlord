@@ -14,6 +14,7 @@ import type { TenancyOption } from "@/lib/tenancies/list-active-tenancies";
 import { addMonths } from "@/lib/month";
 import { StatementStatusBadge, type StatementDisplayStatus } from "@/components/status-badge";
 import { deriveStatementDisplayStatus, type StoredStatementStatus } from "@/lib/billing/derive-statement-display-status";
+import { appToday } from "@/lib/app-today";
 
 interface StatementRow {
   id: string;
@@ -26,8 +27,7 @@ interface StatementRow {
 }
 
 function currentMonthStart(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  return `${appToday().slice(0, 7)}-01`;
 }
 
 export function StatementsList({

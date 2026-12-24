@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { StatementsList } from "@/components/statements-list";
 import { listActiveTenancies, pickTenancy } from "@/lib/tenancies/list-active-tenancies";
+import { appToday } from "@/lib/app-today";
 
 export default async function AdminStatementsPage({ searchParams }: { searchParams: Promise<{ tenancy?: string }> }) {
   const { tenancy: requestedTenancyId } = await searchParams;
@@ -34,7 +35,7 @@ export default async function AdminStatementsPage({ searchParams }: { searchPara
       <StatementsList
         activeTenancyId={activeTenancyId}
         tenancyOptions={tenancyOptions}
-        today={new Date().toISOString().slice(0, 10)}
+        today={appToday()}
         statements={(statements ?? []).map((s) => {
           const tenancy = Array.isArray(s.tenancies) ? s.tenancies[0] : s.tenancies;
           const person = tenancy && (Array.isArray(tenancy.persons) ? tenancy.persons[0] : tenancy.persons);

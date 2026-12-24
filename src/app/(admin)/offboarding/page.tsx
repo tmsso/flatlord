@@ -6,6 +6,7 @@ import { loadOffboarding } from "@/server/offboarding/load-offboarding";
 import { listActiveTenancies } from "@/lib/tenancies/list-active-tenancies";
 import { OffboardingChecklist } from "@/components/offboarding/offboarding-checklist";
 import { Card } from "@/components/ui/card";
+import { appToday } from "@/lib/app-today";
 
 // B-43 offboarding checklist. ?tenancy= picks the tenancy (the tenancy
 // page's "Offboard tenant" button links here); without one, the owner
@@ -43,7 +44,7 @@ export default async function OffboardingPage({ searchParams }: { searchParams: 
 
   return (
     <div className="p-6">
-      <OffboardingChecklist data={data} today={new Date().toISOString().slice(0, 10)} />
+      <OffboardingChecklist data={data} today={appToday()} />
     </div>
   );
 }

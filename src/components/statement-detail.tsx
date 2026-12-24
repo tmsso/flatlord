@@ -38,6 +38,7 @@ import { LifecycleStepper, type LifecycleStep } from "@/components/lifecycle-ste
 import { StatementLineItemsTable, type StatementLineItemDisplay } from "@/components/statement-line-items-table";
 import { StatementStatusBadge, StatusPill, type StatementDisplayStatus } from "@/components/status-badge";
 import { deriveStatementDisplayStatus, type StoredStatementStatus } from "@/lib/billing/derive-statement-display-status";
+import { appToday } from "@/lib/app-today";
 
 export interface StatementDeliveryDisplay {
   id: string;
@@ -438,7 +439,7 @@ function RecordPaymentDialog({ statementId, variant = "default", size = "default
     formState: { errors },
   } = useForm<RecordPaymentForm>({
     resolver: zodResolver(recordPaymentSchema),
-    defaultValues: { method: "bank_transfer", paidAt: new Date().toISOString().slice(0, 10) },
+    defaultValues: { method: "bank_transfer", paidAt: appToday() },
   });
 
   function onSubmit(values: RecordPaymentForm) {

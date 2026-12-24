@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/status-badge";
 import { MeterIcon } from "@/components/meter-icon";
 import { cn } from "@/lib/utils";
+import { appToday } from "@/lib/app-today";
 
 export interface MeterFlowMeter {
   id: string;
@@ -214,7 +215,7 @@ export function MeterReadingFlow({
           const result = await submitMeterReading({
             meterId: meter.id,
             tenancyId: activeTenancyId,
-            readingDate: new Date().toISOString().slice(0, 10),
+            readingDate: appToday(),
             enteredValue: value,
             photoPath: entry.photoPath ?? undefined,
           });
