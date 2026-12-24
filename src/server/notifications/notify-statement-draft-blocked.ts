@@ -4,6 +4,7 @@ import { notifyOwners } from "@/server/notifications/notify-owners";
 import type { MeterKind } from "@/lib/billing/meter-kind";
 import { formatPeriodMonth } from "@/lib/format/format-period-month";
 import { formatMeterList } from "@/lib/notifications/meter-list-label";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // "Couldn't auto-draft the {period} statement for {tenant} — these meters
 // still have no verified reading: {labels}" — owner alert fired by the
@@ -24,7 +25,7 @@ export async function notifyStatementDraftBlocked(params: {
       .eq("id", params.tenancyId)
       .maybeSingle();
     if (error || !tenancy?.property_id) {
-      console.error("notifyStatementDraftBlocked: tenancy not resolvable", params.tenancyId, error?.message);
+      reportProblem("notifyStatementDraftBlocked: tenancy not resolvable", params.tenancyId, error?.message);
       return;
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -46,6 +47,6 @@ export async function notifyStatementDraftBlocked(params: {
       },
     });
   } catch (err) {
-    console.error("notifyStatementDraftBlocked: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyStatementDraftBlocked: unexpected failure", errorMessage(err));
   }
 }

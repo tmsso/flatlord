@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isLocale, defaultLocale, type Locale } from "@/i18n/config";
 import { EXTERNAL_CALL_TIMEOUT_MS, withTimeout } from "@/lib/async/with-timeout";
+import { reportProblem } from "@/server/reminders/problem-collector";
 
 // Shared recipient resolution for the notify-*.ts fan-out modules. Before
 // this, notify-overdue-statement / notify-notice-issued / etc. each
@@ -26,7 +27,7 @@ export async function resolveOwnerRecipients(
     .select("person_id")
     .eq("property_id", propertyId);
   if (ownershipError || !ownerships?.length) {
-    if (ownershipError) console.error("resolveOwnerRecipients: ownership lookup failed", ownershipError.message);
+    if (ownershipError) reportProblem("resolveOwnerRecipients: ownership lookup failed", ownershipError.message);
     return [];
   }
 
@@ -39,7 +40,7 @@ export async function resolveOwnerRecipients(
       ownerships.map((o) => o.person_id),
     );
   if (profileError || !profiles?.length) {
-    if (profileError) console.error("resolveOwnerRecipients: profile lookup failed", profileError.message);
+    if (profileError) reportProblem("resolveOwnerRecipients: profile lookup failed", profileError.message);
     return [];
   }
 
@@ -61,7 +62,7 @@ export async function resolveTenantRecipient(
     .eq("id", tenancyId)
     .maybeSingle();
   if (tenancyError || !tenancy) {
-    console.error("resolveTenantRecipient: tenancy lookup failed", tenancyId, tenancyError?.message);
+    reportProblem("resolveTenantRecipient: tenancy lookup failed", tenancyId, tenancyError?.message);
     return null;
   }
 
@@ -72,7 +73,7 @@ export async function resolveTenantRecipient(
     .eq("role", "tenant")
     .maybeSingle();
   if (profileError || !profile) {
-    console.error("resolveTenantRecipient: tenant profile not found", tenancy.primary_tenant_id, profileError?.message);
+    reportProblem("resolveTenantRecipient: tenant profile not found", tenancy.primary_tenant_id, profileError?.message);
     return null;
   }
 
@@ -95,7 +96,7 @@ export async function resolveProfileEmail(service: SupabaseClient, profileId: st
     () => ({ email: null, message: `timed out after ${EXTERNAL_CALL_TIMEOUT_MS} ms` }),
   );
   if (!email) {
-    console.error("resolveProfileEmail: could not resolve email", profileId, message);
+    reportProblem("resolveProfileEmail: could not resolve email", profileId, message);
     return null;
   }
   return email;

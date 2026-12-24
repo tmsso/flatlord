@@ -6,6 +6,7 @@ import { loadMessages } from "@/lib/notifications/load-messages";
 import { createNotification } from "@/server/notifications/create-notification";
 import { shouldEmailNotification } from "@/lib/notifications/notification-categories";
 import { resolveTenantRecipient } from "@/server/notifications/resolve-recipients";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // Monthly "time to submit your meter photos" nudge to the primary tenant
 // (ROADMAP Phase 4 — one of the four lead-reminder shapes deferred by the
@@ -63,8 +64,8 @@ export async function notifyMeterReadingReminder(params: { tenancyId: string }) 
       subject,
       text: body,
     });
-    if (sendError) console.error("notifyMeterReadingReminder: send failed", sendError.message);
+    if (sendError) reportProblem("notifyMeterReadingReminder: send failed", sendError.message);
   } catch (err) {
-    console.error("notifyMeterReadingReminder: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyMeterReadingReminder: unexpected failure", errorMessage(err));
   }
 }

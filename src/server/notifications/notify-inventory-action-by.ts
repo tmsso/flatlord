@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { notifyOwners } from "@/server/notifications/notify-owners";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // "This inventory item's action-by date is in N days" owner alert
 // (ROADMAP Phase 4 lead-reminder batch) — the conditional-ownership real
@@ -18,7 +19,7 @@ export async function notifyInventoryActionBy(params: { inventoryItemId: string;
       .eq("id", params.inventoryItemId)
       .maybeSingle();
     if (error || !item || !item.property_id || !item.action_by_date) {
-      console.error("notifyInventoryActionBy: item not resolvable", params.inventoryItemId, error?.message);
+      reportProblem("notifyInventoryActionBy: item not resolvable", params.inventoryItemId, error?.message);
       return;
     }
 
@@ -38,6 +39,6 @@ export async function notifyInventoryActionBy(params: { inventoryItemId: string;
       }),
     });
   } catch (err) {
-    console.error("notifyInventoryActionBy: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyInventoryActionBy: unexpected failure", errorMessage(err));
   }
 }

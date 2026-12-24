@@ -7,6 +7,7 @@ import { createNotification } from "@/server/notifications/create-notification";
 import { shouldEmailNotification } from "@/lib/notifications/notification-categories";
 import { resolveTenantRecipient } from "@/server/notifications/resolve-recipients";
 import { notifyOwners } from "@/server/notifications/notify-owners";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // Fired by the daily cron when it auto-launches a scheduled inventory
 // reconfirmation campaign (ROADMAP Phase 4a). The tenant gets a "please
@@ -22,7 +23,7 @@ export async function notifyReconfirmationScheduled(params: { reconfirmationId: 
       .eq("id", params.reconfirmationId)
       .maybeSingle();
     if (error || !campaign) {
-      console.error("notifyReconfirmationScheduled: campaign not found", params.reconfirmationId, error?.message);
+      reportProblem("notifyReconfirmationScheduled: campaign not found", params.reconfirmationId, error?.message);
       return;
     }
 
@@ -61,7 +62,7 @@ export async function notifyReconfirmationScheduled(params: { reconfirmationId: 
             subject,
             text: body,
           });
-          if (sendError) console.error("notifyReconfirmationScheduled: tenant send failed", sendError.message);
+          if (sendError) reportProblem("notifyReconfirmationScheduled: tenant send failed", sendError.message);
         } else {
           console.error("notifyReconfirmationScheduled: tenant has no contact email", campaign.tenancy_id);
         }
@@ -82,6 +83,6 @@ export async function notifyReconfirmationScheduled(params: { reconfirmationId: 
       });
     }
   } catch (err) {
-    console.error("notifyReconfirmationScheduled: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyReconfirmationScheduled: unexpected failure", errorMessage(err));
   }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { notifyOwners } from "@/server/notifications/notify-owners";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // "This contract term ends in N days" owner alert (ROADMAP Phase 4
 // lead-reminder batch). One reminder per configured lead value
@@ -18,7 +19,7 @@ export async function notifyContractExpiry(params: {
       .eq("id", params.contractId)
       .maybeSingle();
     if (error || !contract || !contract.property_id || !contract.term_end) {
-      console.error("notifyContractExpiry: contract not resolvable", params.contractId, error?.message);
+      reportProblem("notifyContractExpiry: contract not resolvable", params.contractId, error?.message);
       return;
     }
 
@@ -42,6 +43,6 @@ export async function notifyContractExpiry(params: {
       }),
     });
   } catch (err) {
-    console.error("notifyContractExpiry: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyContractExpiry: unexpected failure", errorMessage(err));
   }
 }

@@ -8,6 +8,7 @@ import { createNotification } from "@/server/notifications/create-notification";
 import { formatPeriodMonth } from "@/lib/format/format-period-month";
 import { shouldEmailNotification } from "@/lib/notifications/notification-categories";
 import { resolveProfileEmail } from "@/server/notifications/resolve-recipients";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // Admin-facing "this statement just went overdue" alert (ROADMAP Phase 4
 // item 1) — fired by the daily cron. Deliberately just an alert, not an
@@ -24,7 +25,7 @@ export async function notifyOverdueStatement(params: { statementId: string }) {
       .eq("id", params.statementId)
       .maybeSingle();
     if (statementError || !statement) {
-      console.error("notifyOverdueStatement: statement not found", params.statementId, statementError?.message);
+      reportProblem("notifyOverdueStatement: statement not found", params.statementId, statementError?.message);
       return;
     }
 
@@ -34,7 +35,7 @@ export async function notifyOverdueStatement(params: { statementId: string }) {
       .eq("id", statement.tenancy_id)
       .maybeSingle();
     if (tenancyError || !tenancy) {
-      console.error("notifyOverdueStatement: tenancy not found", statement.tenancy_id, tenancyError?.message);
+      reportProblem("notifyOverdueStatement: tenancy not found", statement.tenancy_id, tenancyError?.message);
       return;
     }
 
@@ -50,7 +51,7 @@ export async function notifyOverdueStatement(params: { statementId: string }) {
       .select("person_id")
       .eq("property_id", tenancy.property_id);
     if (ownershipError || !ownerships?.length) {
-      console.error("notifyOverdueStatement: no owners found for property", tenancy.property_id, ownershipError?.message);
+      reportProblem("notifyOverdueStatement: no owners found for property", tenancy.property_id, ownershipError?.message);
       return;
     }
     const { data: ownerProfiles, error: profileError } = await service
@@ -62,7 +63,7 @@ export async function notifyOverdueStatement(params: { statementId: string }) {
         ownerships.map((o) => o.person_id),
       );
     if (profileError || !ownerProfiles?.length) {
-      console.error("notifyOverdueStatement: no owner profiles found", profileError?.message);
+      reportProblem("notifyOverdueStatement: no owner profiles found", profileError?.message);
       return;
     }
 
@@ -94,9 +95,9 @@ export async function notifyOverdueStatement(params: { statementId: string }) {
         subject,
         text: body,
       });
-      if (sendError) console.error("notifyOverdueStatement: send failed", sendError.message);
+      if (sendError) reportProblem("notifyOverdueStatement: send failed", sendError.message);
     }
   } catch (err) {
-    console.error("notifyOverdueStatement: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyOverdueStatement: unexpected failure", errorMessage(err));
   }
 }

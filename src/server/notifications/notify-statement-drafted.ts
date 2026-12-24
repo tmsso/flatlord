@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { notifyOwners } from "@/server/notifications/notify-owners";
 import { formatPeriodMonth } from "@/lib/format/format-period-month";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // "A draft statement for {tenant} ({period}) is ready to issue" — owner
 // alert fired by the daily cron's auto-draft pass (ROADMAP Phase 4a)
@@ -17,7 +18,7 @@ export async function notifyStatementDrafted(params: { statementId: string }) {
       .eq("id", params.statementId)
       .maybeSingle();
     if (error || !statement) {
-      console.error("notifyStatementDrafted: statement not found", params.statementId, error?.message);
+      reportProblem("notifyStatementDrafted: statement not found", params.statementId, error?.message);
       return;
     }
 
@@ -27,7 +28,7 @@ export async function notifyStatementDrafted(params: { statementId: string }) {
       .eq("id", statement.tenancy_id)
       .maybeSingle();
     if (tenancyError || !tenancy?.property_id) {
-      console.error("notifyStatementDrafted: tenancy not resolvable", statement.tenancy_id, tenancyError?.message);
+      reportProblem("notifyStatementDrafted: tenancy not resolvable", statement.tenancy_id, tenancyError?.message);
       return;
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,6 +49,6 @@ export async function notifyStatementDrafted(params: { statementId: string }) {
       },
     });
   } catch (err) {
-    console.error("notifyStatementDrafted: unexpected failure", err instanceof Error ? err.message : err);
+    reportProblem("notifyStatementDrafted: unexpected failure", errorMessage(err));
   }
 }

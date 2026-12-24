@@ -12,6 +12,7 @@ import {
   type AutoDraftMeter,
   type AutoDraftReading,
 } from "@/server/reminders/compute-autodraft";
+import { errorMessage, reportProblem } from "@/server/reminders/problem-collector";
 
 // The daily cron's statement auto-draft pass (ROADMAP Phase 4a). For each
 // active tenancy, for the just-closed calendar month:
@@ -26,8 +27,8 @@ import {
 // `draft` status — it never issues. Issuing stays a deliberate one-click
 // admin action on the statement detail page.
 //
-// Best-effort throughout: a failure on one tenancy is logged and the loop
-// continues, matching every notify-*.ts in this cron.
+// A failure on one tenancy is reported (B-60: the run ends "failed") and the
+// loop continues.
 export async function runStatementAutoDraft(service: SupabaseClient, today: string) {
   const period = previousPeriodMonth(today);
   const monthAfterPeriod = nextPeriodStart(period); // == first day of the current month
@@ -39,14 +40,11 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
     .from("tenancies")
     .select("id, unit_id")
     .eq("status", "active");
-  if (error) {
-    console.error("runStatementAutoDraft: failed to load tenancies", error.message);
-    return { autoDraftTenancies: 0, draftsCreated, draftBlockedAlerts };
-  }
+  if (error) throw new Error(`failed to load tenancies: ${error.message}`);
 
   for (const tenancy of tenancies ?? []) {
     try {
-      const { data: existing } = await service
+      const { data: existing, error: existingError } = await service
         // voided_at excluded (BACKLOG.md B-05): a discarded draft must
         // not permanently block this period from ever auto-drafting
         // again — see discard-draft-statement.ts.
@@ -56,12 +54,16 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
         .eq("period_month", period)
         .is("voided_at", null)
         .maybeSingle();
+      if (existingError) throw new Error(`existing statement lookup: ${existingError.message}`);
       if (existing) continue;
 
-      const { data: meterRows } = await service
+      const { data: meterRows, error: metersError } = await service
         .from("meters")
         .select("id, label, installed_at, removed_at, charge_types(code, unit)")
         .eq("unit_id", tenancy.unit_id);
+      // Must not fall through: "no meters" counts as ready, so a failed read
+      // would draft the month without any meter readings.
+      if (metersError) throw new Error(`meters lookup: ${metersError.message}`);
       const meters: AutoDraftMeter[] = (meterRows ?? []).map((m) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const ct: any = Array.isArray(m.charge_types) ? m.charge_types[0] : m.charge_types;
@@ -75,12 +77,13 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
       });
 
       const meterIds = meters.map((m) => m.id);
-      const { data: readingRows } = meterIds.length
+      const { data: readingRows, error: readingsError } = meterIds.length
         ? await service
             .from("meter_readings")
             .select("meter_id, reading_date, created_at, status")
             .in("meter_id", meterIds)
-        : { data: [] };
+        : { data: [], error: null };
+      if (readingsError) throw new Error(`readings lookup: ${readingsError.message}`);
       const readings: AutoDraftReading[] = (readingRows ?? []).map((r) => ({
         meterId: r.meter_id as string,
         readingDate: r.reading_date as string,
@@ -102,7 +105,7 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
 
       if (!isPastAutoDraftGraceDay(today)) continue;
 
-      const { data: alreadyBlocked } = await service
+      const { data: alreadyBlocked, error: blockedError } = await service
         .from("notifications")
         .select("id")
         .eq("entity_type", "tenancy")
@@ -110,6 +113,7 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
         .eq("category", "statement_draft_blocked")
         .gte("created_at", `${monthAfterPeriod}T00:00:00Z`)
         .limit(1);
+      if (blockedError) throw new Error(`earlier alert lookup: ${blockedError.message}`);
       if ((alreadyBlocked?.length ?? 0) > 0) continue;
 
       await notifyStatementDraftBlocked({
@@ -119,11 +123,7 @@ export async function runStatementAutoDraft(service: SupabaseClient, today: stri
       });
       draftBlockedAlerts++;
     } catch (err) {
-      console.error(
-        "runStatementAutoDraft: tenancy failed",
-        tenancy.id,
-        err instanceof Error ? err.message : err,
-      );
+      reportProblem(`runStatementAutoDraft: tenancy ${tenancy.id} failed`, errorMessage(err));
     }
   }
 
